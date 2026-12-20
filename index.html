@@ -404,7 +404,8 @@ table.grid{border-collapse:separate;border-spacing:3px;font:500 12px/1.2 var(--m
       <div class="f w2" id="c-ava-field" style="display:flex;flex-direction:column;gap:6px">
         <span class="lab">Аватарка</span>
         <div class="ava-pick"><span id="c-ava-prev"></span><input type="file" id="c-ava" accept="image/*" aria-label="Файл аватарки"></div>
-        <span class="hint">Скопируй картинку с канала и нажми здесь Ctrl+V, или выбери файл.</span>
+        <button type="button" class="btn ghost sm" id="c-ava-pull" style="align-self:flex-start">Подтянуть с канала</button>
+        <span class="hint">С YouTube берётся сама по ссылке на канал. TikTok и Instagram картинку не отдают: вставь её через Ctrl+V или выбери файл.</span>
       </div>
       <button class="btn w2" type="submit" id="c-save">Добавить канал</button>
     </div>
@@ -1020,6 +1021,28 @@ $("s-ch").addEventListener("paste",function(e){
   for(i=0;i<fs.length;i++)if(/^image\//.test(fs[i].type)){e.preventDefault();$("c-ava").value="";takeImage(fs[i]);toast("Аватарка вставлена");return}
 });
 $("c-name").addEventListener("input",function(){if(!avaFile)refreshPrev()});
+function normUrl(v){
+  v=String(v||"").trim();if(!v)return "";
+  if(!/^https?:\/\//i.test(v))v="https://"+v;
+  return v.replace(/^http:\/\//i,"https://");
+}
+function canPull(u){return /^https:\/\/([a-z0-9-]+\.)*youtube\.com\//i.test(u)}
+function pullAvatar(u){
+  return api({op:"fetch_avatar",url:u}).then(function(j){
+    var bin=atob(j.b64||""),arr=new Uint8Array(bin.length),i;
+    for(i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    return new Blob([arr],{type:j.type||"image/jpeg"});
+  });
+}
+$("c-ava-pull").addEventListener("click",function(){
+  var u=normUrl($("c-url").value),b=$("c-ava-pull");
+  if(!u){toast("Сначала вставь ссылку на канал.",true);return}
+  if(!canPull(u)){toast("Сама подтягивается только с YouTube. Для остальных вставь картинку вручную.",true);return}
+  b.disabled=true;b.textContent="Ищу аватарку";
+  pullAvatar(u).then(function(blob){$("c-ava").value="";takeImage(blob);toast("Аватарка найдена")},function(){
+    toast("Не получилось взять аватарку с этой страницы. Вставь картинку вручную.",true);
+  }).then(function(){b.disabled=false;b.textContent="Подтянуть с канала"});
+});
 function shrink(file){
   return new Promise(function(res){
     var url,img=new Image();
@@ -1058,19 +1081,22 @@ $("f-ch").addEventListener("submit",function(e){
   if(!guard()||saving)return;
   var name=$("c-name").value.trim();
   if(!name){toast("Введи название канала.",true);return}
-  var url=$("c-url").value.trim();
-  if(url&&!/^https?:\/\//i.test(url))url="https://"+url;
-  url=url.replace(/^http:\/\//i,"https://");
+  var url=normUrl($("c-url").value);
   var plan=Math.round(+$("c-plan").value);if(!(plan>=0))plan=0;if(plan>50)plan=50;
   var id=editId||rid(),old=channels.get(id),path="channels/"+id,wasEdit=!!editId;
   var offers=checkedOffers();
   var oldAva=(old&&String(old.ava||""))||"",avaFailed=false;
   var data={name:name,platform:$("c-plat").value,niche:$("c-niche").value.trim(),offers:offers,plan:plan,note:$("c-note").value.trim(),url:url,created:(old&&+old.created)||Date.now(),ava:oldAva};
   saving=true;$("c-save").disabled=true;
-  var up=Promise.resolve("");
-  if(avaFile&&assets){
-    setStatus("Загружаю аватарку");
-    up=shrink(avaFile).then(function(b){return assets.upload(b)}).then(function(r){return (r&&r.id)||""}).catch(function(){avaFailed=true;return ""});
+  var up=Promise.resolve(""),pick=Promise.resolve(avaFile);
+  /* аватарки нет, а ссылка на канал есть: пробуем взять сами, молча */
+  if(!avaFile&&!oldAva&&assets&&canPull(url)){setStatus("Ищу аватарку");pick=pullAvatar(url).catch(function(){return null})}
+  if(assets){
+    up=pick.then(function(file){
+      if(!file)return "";
+      setStatus("Загружаю аватарку");
+      return shrink(file).then(function(b){return assets.upload(b)}).then(function(r){return (r&&r.id)||""}).catch(function(){avaFailed=!!avaFile;return ""});
+    });
   }
   up.then(function(newAva){
     if(newAva)data.ava=newAva;
