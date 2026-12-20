@@ -413,7 +413,7 @@ table.grid{border-collapse:separate;border-spacing:3px;font:500 12px/1.2 var(--m
 
 <div class="sheet" id="gate" hidden><div class="sheet-p" style="text-align:center;gap:10px;padding:32px 20px">
   <div class="logo" style="justify-content:center"><b>24</b>SYSTEM</div>
-  <p style="margin:8px 0 0" id="gate-t">Открой 24 SYSTEM через Telegram-бота: данные хранятся в твоём аккаунте Telegram.</p>
+  <p style="margin:8px 0 0" id="gate-t">Открой 24 SYSTEM через Telegram-бота: данные привязаны к твоему аккаунту Telegram.</p>
 </div></div>
 <div id="toast" role="status" aria-live="polite" hidden><span id="toast-t"></span><button type="button" id="toast-b" hidden></button></div>
 
@@ -573,13 +573,13 @@ function toast(msg,bad,act){
 function setStatus(msg,kind){var s=$("status");s.textContent=msg;s.className=kind||""}
 function fail(e){
   var code=e&&e.code;
-  if(code==="quota_exceeded")toast("Хранилище Telegram заполнено. Удали старые записи и повтори.",true);
+  if(code==="quota_exceeded")toast("Хранилище заполнено. Удали старые записи и повтори.",true);
   else if(code==="revoked"||code==="not_granted"){dead=true;setStatus("Нет доступа к хранилищу","bad");toast("Сессия истекла. Закрой и открой приложение заново.",true)}
   else toast("Не сохранилось. Проверь интернет и повтори.",true);
 }
 function guard(){
   if(ready())return true;
-  toast(db?"Данные ещё загружаются, подожди пару секунд.":"Нет связи с Telegram. Закрой и открой приложение заново.",true);
+  toast(db?"Данные ещё загружаются, подожди пару секунд.":"Нет связи с сервером. Закрой и открой приложение заново.",true);
   return false;
 }
 
@@ -1112,7 +1112,7 @@ function subErr(){
 }
 function start(d){
   db=d;
-  if(!db){clearTimeout(loadTimer);setStatus("Нет связи с Telegram","bad");return}
+  if(!db){clearTimeout(loadTimer);setStatus("Нет связи с сервером","bad");return}
   db.collection("channels").onSnapshot(function(s){
     var m=new Map();s.docs.forEach(function(x){m.set(x.id,x.data()||{})});channels=m;
     if(!s.metadata||!s.metadata.fromCache)chReady=true;
@@ -1133,26 +1133,29 @@ function start(d){
     render();
   },function(){});
 }
-/* ---------- Telegram: вход и облачное хранилище ----------
-   Данные лежат в Telegram CloudStorage: у каждого пользователя своё, синхронизируется между его устройствами.
-   Ключи: c_<id> канал, d_<дата> день, s_main настройки, a_<id> аватарка. Длинное значение режется на части K, K__1, K__2. */
-var tg=window.Telegram&&window.Telegram.WebApp,cs=tg&&tg.CloudStorage;
-var PRE={channels:"c_",days:"d_",settings:"s_"},PART=1800;
-var store={channels:new Map(),days:new Map(),settings:new Map()},parts=new Map(),listeners=[],pending=0,loaded=false,loading=false;
+/* ---------- Telegram + Supabase ----------
+   Вход по подписи Telegram (initData), данные в Supabase по id пользователя Telegram.
+   Если на сервере пусто, а в облаке Telegram остались записи прошлой версии, они переносятся один раз. */
+var API_URL="https://bnmyncyinqvwztsfmion.supabase.co/functions/v1/api";
+var tg=window.Telegram&&window.Telegram.WebApp,cs=tg&&tg.CloudStorage,INIT=(tg&&tg.initData)||"";
+var store={channels:new Map(),days:new Map(),settings:new Map()},listeners=[],pending=0,loaded=false,loading=false,migrated=false;
 function applyTheme(){
   if(!tg||!tg.colorScheme)return;
   var dark=tg.colorScheme==="dark";
   document.documentElement.setAttribute("data-theme",dark?"dark":"light");
   try{if(tg.setHeaderColor)tg.setHeaderColor(dark?"#0B0B0A":"#EDECE6");if(tg.setBackgroundColor)tg.setBackgroundColor(dark?"#0B0B0A":"#EDECE6")}catch(e){}
 }
-function csCall(name,arg1,arg2){
-  return new Promise(function(res,rej){
-    var done=function(err,val){if(err){var e=new Error(String(err));e.code=/limit|quota|too many|exceed/i.test(String(err))?"quota_exceeded":"unavailable";rej(e)}else res(val)};
-    try{
-      if(arg2!==undefined)cs[name](arg1,arg2,done);
-      else if(arg1!==undefined)cs[name](arg1,done);
-      else cs[name](done);
-    }catch(e){e.code="unavailable";rej(e)}
+function api(body){
+  body.initData=INIT;
+  return fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(j){
+      if(!r.ok||j.error){
+        var e=new Error(j.error||("http "+r.status));
+        e.code=r.status===401?"not_granted":(j.error==="quota"?"quota_exceeded":"unavailable");
+        throw e;
+      }
+      return j;
+    });
   });
 }
 function emit(){listeners.forEach(function(f){try{f()}catch(e){}})}
@@ -1164,48 +1167,64 @@ function deep(a,b){
   }
   return a;
 }
-function prune(d){
-  ["posts","income"].forEach(function(k){var m=d[k];if(m&&typeof m==="object")for(var id in m)if(m[id]&&m[id].del)delete m[id]});
-  return d;
+function csCall(name,arg){
+  return new Promise(function(res,rej){
+    var done=function(err,val){if(err)rej(new Error(String(err)));else res(val)};
+    try{if(arg!==undefined)cs[name](arg,done);else cs[name](done)}catch(e){rej(e)}
+  });
 }
-function writeKey(K,str){
-  var n=Math.max(1,Math.ceil(str.length/PART)),old=parts.get(K)||1,i,chain=Promise.resolve(),extra=[];
-  for(i=0;i<n;i++)(function(i){
-    var piece=str.slice(i*PART,(i+1)*PART);
-    chain=chain.then(function(){return csCall("setItem",i?K+"__"+i:K,(i?"":(n>1?"#"+n+"#":""))+piece)});
-  })(i);
-  for(i=n;i<old;i++)extra.push(K+"__"+i);
-  return chain.then(function(){parts.set(K,n);if(extra.length)return csCall("removeItems",extra)});
-}
-function removeKey(K){
-  var n=parts.get(K)||1,keys=[K],i;for(i=1;i<n;i++)keys.push(K+"__"+i);
-  parts.delete(K);return csCall("removeItems",keys);
-}
-function reload(){
-  if(loading)return Promise.resolve();
-  loading=true;
+/* Разовый перенос из облака Telegram: ключи c_ канал, d_ день, s_ настройки, a_ аватарка; длинные значения лежали частями K, K__1... */
+function migrate(){
+  if(migrated||!cs)return Promise.resolve(false);
+  migrated=true;
   return csCall("getKeys").then(function(keys){
     keys=(keys||[]).filter(function(k){return /^[cdsa]_/.test(k)});
+    if(!keys.length)return false;
     var all={},chain=Promise.resolve(),i;
     for(i=0;i<keys.length;i+=40)(function(batch){
       chain=chain.then(function(){return csCall("getItems",batch)}).then(function(vals){for(var k in vals)all[k]=vals[k]});
     })(keys.slice(i,i+40));
-    return chain.then(function(){return all});
-  }).then(function(all){
+    return chain.then(function(){
+      var jobs=Promise.resolve(),n=0;
+      Object.keys(all).forEach(function(K){
+        if(K.indexOf("__")>=0)return;
+        var v=String(all[K]||""),m=/^#(\d+)#/.exec(v),i,cnt,doc,coll,id=K.slice(2);
+        if(m){cnt=+m[1];v=v.slice(m[0].length);for(i=1;i<cnt;i++)v+=String(all[K+"__"+i]||"")}
+        if(K.charAt(0)==="a"){coll="avatars";id=K;doc={u:v}}
+        else{
+          coll=K.charAt(0)==="c"?"channels":K.charAt(0)==="d"?"days":"settings";
+          try{doc=JSON.parse(v)}catch(e){return}
+          if(!doc||typeof doc!=="object")return;
+        }
+        n++;
+        jobs=jobs.then(function(){return api({op:"set",coll:coll,id:id,data:doc}).catch(function(){})});
+      });
+      return jobs.then(function(){return n>0});
+    });
+  }).catch(function(){return false});
+}
+function reload(){
+  if(loading)return Promise.resolve();
+  loading=true;
+  return api({op:"load"}).then(function(j){
+    var docs=j.docs||[];
+    if(!docs.length&&!loaded&&!migrated){
+      return migrate().then(function(moved){
+        if(!moved)return docs;
+        return api({op:"load"}).then(function(j2){return j2.docs||[]});
+      });
+    }
+    return docs;
+  }).then(function(docs){
     loading=false;
     if(pending>0&&loaded)return;
-    var next={channels:new Map(),days:new Map(),settings:new Map()},av=new Map(),np=new Map();
-    Object.keys(all).forEach(function(K){
-      if(K.indexOf("__")>=0)return;
-      var v=String(all[K]||""),n=1,m=/^#(\d+)#/.exec(v),i;
-      if(m){n=+m[1];v=v.slice(m[0].length);for(i=1;i<n;i++)v+=String(all[K+"__"+i]||"")}
-      np.set(K,n);
-      if(K.charAt(0)==="a"){av.set(K,v);return}
-      var coll=K.charAt(0)==="c"?"channels":K.charAt(0)==="d"?"days":"settings",doc;
-      try{doc=JSON.parse(v)}catch(e){return}
-      if(doc&&typeof doc==="object")next[coll].set(K.slice(2),doc);
+    var next={channels:new Map(),days:new Map(),settings:new Map()},av=new Map();
+    docs.forEach(function(d){
+      if(!d)return;
+      if(d.coll==="avatars"){if(d.data&&typeof d.data.u==="string")av.set(String(d.id),d.data.u);return}
+      if(next[d.coll])next[d.coll].set(String(d.id),d.data||{});
     });
-    store=next;avatars=av;parts=np;loaded=true;emit();
+    store=next;avatars=av;loaded=true;emit();
   },function(e){loading=false;throw e});
 }
 function makeDb(){
@@ -1213,16 +1232,15 @@ function makeDb(){
   return {
     collection:function(c){return {onSnapshot:function(cb){var f=function(){cb(colSnap(c))};listeners.push(f);if(loaded)f()}}},
     doc:function(path){
-      var p=path.split("/"),c=p[0],id=p[1],K=PRE[c]+id;
-      function run(work,apply){
+      var p=path.split("/"),c=p[0],id=p[1];
+      function write(op,data,apply){
         apply();emit();pending++;
-        return work().then(function(){pending--},function(e){pending--;reload().catch(function(){});throw e});
+        return api({op:op,coll:c,id:id,data:data}).then(function(){pending--},function(e){pending--;reload().catch(function(){});throw e});
       }
-      function save(){return writeKey(K,JSON.stringify(store[c].get(id)))}
       return {
-        set:function(d){return run(save,function(){store[c].set(id,clone(d))})},
-        update:function(d){return run(save,function(){store[c].set(id,prune(deep(store[c].has(id)?clone(store[c].get(id)):{},clone(d))))})},
-        delete:function(){return run(function(){return removeKey(K)},function(){store[c].delete(id)})},
+        set:function(d){return write("set",d,function(){store[c].set(id,clone(d))})},
+        update:function(d){return write("update",d,function(){store[c].set(id,deep(store[c].has(id)?clone(store[c].get(id)):{},clone(d)))})},
+        delete:function(){return write("delete",null,function(){store[c].delete(id)})},
         onSnapshot:function(cb){var f=function(){var m=store[c];cb({id:id,exists:m.has(id),data:function(){return m.get(id)},metadata:{fromCache:!loaded}})};listeners.push(f);if(loaded)f()}
       };
     }
@@ -1235,26 +1253,25 @@ function toDataUrl(blob){
   });
 }
 function gate(msg){if(msg)$("gate-t").textContent=msg;$("gate").hidden=false;clearTimeout(loadTimer);setStatus("Нет входа","bad")}
-var canStore=false;
-try{canStore=!!(tg&&tg.initData&&cs&&(!tg.isVersionAtLeast||tg.isVersionAtLeast("6.9")))}catch(e){}
 if(tg){try{tg.ready();tg.expand();applyTheme();if(tg.onEvent)tg.onEvent("themeChanged",applyTheme)}catch(e){}}
-if(!canStore){
-  start(null);
-  gate(tg&&tg.initData?"Обнови Telegram до свежей версии: в этой нет облачного хранилища для мини-приложений.":"");
-}else{
+if(!INIT){start(null);gate()}
+else{
   assets={
     upload:function(blob){
       return toDataUrl(blob).then(function(u){
-        if(u.indexOf("data:image/")!==0||u.length>14000)throw new Error("image");
+        if(u.indexOf("data:image/")!==0||u.length>19000)throw new Error("image");
         var K="a_"+rid();
-        return writeKey(K,u).then(function(){avatars.set(K,u);return {id:K}});
+        return api({op:"set",coll:"avatars",id:K,data:{u:u}}).then(function(){avatars.set(K,u);return {id:K}});
       });
     },
-    delete:function(K){if(!/^a_/.test(K))return Promise.resolve();avatars.delete(K);return removeKey(K)}
+    delete:function(K){if(!/^a_/.test(K))return Promise.resolve();avatars.delete(K);return api({op:"delete",coll:"avatars",id:K})}
   };
   start(makeDb());
-  reload().catch(function(){});
+  reload().catch(function(e){
+    if(e&&e.code==="not_granted")gate("Не получилось войти. Закрой приложение и открой его заново из бота.");
+  });
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&pending===0&&!openId)reload().catch(function(){})});
+  setInterval(function(){if(!document.hidden&&pending===0&&!openId)reload().catch(function(){})},45000);
 }
 
 /* в полночь день должен смениться */
