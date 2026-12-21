@@ -861,7 +861,7 @@ function fxStart(type){
   if(!ctx)return;
   cv.id="fx";cv.setAttribute("aria-hidden","true");document.body.appendChild(cv);
   fx.cv=cv;fx.ctx=ctx;fx.type=type;fxSize();
-  var n=type==="ny"?Math.round(Math.min(90,Math.max(55,fx.w*fx.h/9000))):22,i;
+  var n=type==="ny"?Math.round(Math.min(46,Math.max(28,fx.w*fx.h/18000))):22,i;
   for(i=0;i<n;i++)fx.ps.push({x:Math.random()*fx.w,y:Math.random()*fx.h,r:1.4+Math.random()*3,v:.35+Math.random()*.95,s:.4+Math.random()*.9,ph:Math.random()*6.28,a:.55+Math.random()*.45});
   fx.raf=requestAnimationFrame(fxLoop);
 }
