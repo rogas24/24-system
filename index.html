@@ -86,6 +86,23 @@ section.enter>div>*:nth-child(2){animation-delay:.06s}section.enter>div>*:nth-ch
 @media (hover:hover){.btn:hover,.plus:hover{filter:brightness(1.06)}.ch{transition:transform .2s ease,border-color .2s ease}.ch:hover{transform:translateY(-3px);border-color:var(--mut)}.cd:hover{border-color:var(--mut)}.mini:hover,.month button:hover,.x:hover{border-color:var(--mut)}}
 .dots i.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.7)}100%{transform:scale(1)}}
+.streak{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;padding:5px 10px;border-radius:99px;border:1px solid var(--hero-line);font:700 11px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--hero-ink)}
+.streak b{color:var(--acc);font-size:13px}
+.streak i{font-style:normal;color:var(--hero-mut);font-weight:500}
+.row{touch-action:pan-y;transition:background-color .15s ease}
+.row.sw-r{background:color-mix(in srgb,var(--good) 20%,transparent)}
+.row.sw-l{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.tap{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.fold{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 0 0;margin-top:12px;border:0;border-top:1px solid var(--line);background:none;font:700 12px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.mini-bars{display:flex;align-items:flex-end;gap:2px;height:64px;border-bottom:1px solid var(--line)}
+.mini-bars span{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end}
+.mini-bars i{display:block;width:100%;background:var(--bar);border-radius:2px 2px 0 0}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.wk div{aspect-ratio:1;border-radius:7px;background:var(--bg);display:grid;place-items:center;font:700 11px/1 var(--mono);color:var(--mut)}
+.wk .full{background:color-mix(in srgb,var(--good) 24%,var(--card));color:var(--ink)}
+.wk .part{background:color-mix(in srgb,var(--acc) 50%,var(--card));color:var(--ink)}
+.wk .miss{background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.wk .fut{opacity:.4}
 .hero .lab{color:var(--hero-mut)}
 .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .hero .big{font:800 clamp(40px,13vw,84px)/.95 var(--disp);letter-spacing:-.045em;overflow-wrap:anywhere}
@@ -111,6 +128,20 @@ section.enter>div>*:nth-child(2){animation-delay:.06s}section.enter>div>*:nth-ch
 .chips{display:flex;flex-wrap:wrap;gap:5px}
 .chip{font:500 10.500px/1 var(--mono);letter-spacing:.03em;text-transform:uppercase;padding:4px 7px;border-radius:6px;border:1px solid var(--line);color:var(--mut)}
 .chip{white-space:nowrap}
+.bdg{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:6px;background:var(--ink);color:var(--card);font:700 9.500px/1 var(--mono);letter-spacing:.02em;flex-shrink:0;text-transform:uppercase}
+.bdg.money{background:var(--acc);color:var(--acc-ink);font-size:12px}
+.bdg.off{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1.500px var(--ink)}
+img.bdg{padding:0;width:20px;object-fit:cover;background:var(--line)}
+.chip.ic{display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 2px;border-radius:8px}
+.chip.ic.offer{background:transparent;color:var(--ink);border-color:var(--line)}
+.ava-w{position:relative;flex-shrink:0;display:block;line-height:0}
+.ava-w .bdg{position:absolute;right:-5px;bottom:-4px;box-shadow:0 0 0 2px var(--card);line-height:1}
+.vh{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden}
+.off-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);min-width:0}
+.off-row:first-child{border-top:0}
+.off-row .t{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.off-row .bdg{min-width:28px;width:28px;height:28px;border-radius:8px;font-size:11px}
+.off-row .bdg.money{font-size:15px}
 .chip.offer{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .row .sub{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 .prog{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
@@ -141,7 +172,10 @@ img.ava{display:block;background:var(--line)}
   <div style="display:flex;flex-direction:column;gap:14px">
     <div class="hero">
       <div class="hero-top">
-        <div class="lab" id="hero-eyebrow"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+          <div class="lab" id="hero-eyebrow"></div>
+          <div class="streak" id="streak" hidden></div>
+        </div>
         <button type="button" class="btn sm" data-open="s-inc">+ Доход</button>
       </div>
       <div>
@@ -160,6 +194,7 @@ img.ava{display:block;background:var(--line)}
     <div class="card">
       <div class="head"><h2>Выложить сегодня</h2><span class="lab num" id="today-count"></span></div>
       <div class="rows" id="today-list"></div>
+      <span class="hint" id="swipe-hint">Свайп по каналу вправо: +1. Влево: убрать последнюю отметку. Нажатие открывает канал.</span>
       <button type="button" class="link" data-open="s-post" id="open-post">Отметить ролик с названием или за другой день</button>
     </div>
 
@@ -169,7 +204,8 @@ img.ava{display:block;background:var(--line)}
       </div>
       <div class="remind">
         <label class="f"><span class="lab">Во сколько писать</span><input type="time" id="r-time" value="21:00" step="600"></label>
-        <span class="hint" id="r-hint">Бот напишет в это время по твоим часам, если к нему отмечены не все ролики по плану. Недельный план он проверяет в воскресенье, месячный в последний день месяца.</span>
+        <label class="sw"><input type="checkbox" id="r-week"><span aria-hidden="true"></span><span class="sw-t" style="text-transform:none;letter-spacing:0;font:500 14px/1.3 var(--body);color:var(--ink)">Итог недели по воскресеньям</span></label>
+        <span class="hint" id="r-hint">Бот напишет в это время по твоим часам, если к нему отмечены не все ролики по плану. Недельный план он проверяет в воскресенье, месячный в последний день месяца. Итог недели приходит в это же время: ролики, доход и где недобор.</span>
       </div>
     </div>
   </div>
@@ -195,7 +231,7 @@ img.ava{display:block;background:var(--line)}
 </style>
 <section id="tab-channels" data-view="channels" hidden>
   <div style="display:flex;flex-direction:column;gap:14px">
-    <div class="head"><div><h2>Каналы</h2><div class="lab num" id="ch-count" style="margin-top:6px"></div></div><button type="button" class="btn" id="open-ch">+ Канал</button></div>
+    <div class="head"><div><h2>Каналы</h2><div class="lab num" id="ch-count" style="margin-top:6px"></div></div><div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-open="s-off">Офферы</button><button type="button" class="btn" id="open-ch">+ Канал</button></div></div>
     <div class="ch-grid" id="ch-list"></div>
   </div>
 </section>
@@ -439,6 +475,21 @@ table.grid{border-collapse:separate;border-spacing:3px;font:500 12px/1.2 var(--m
   </form>
 </div>
 
+<div class="sheet" id="s-view" hidden>
+  <div class="sheet-p" role="dialog" aria-modal="true" aria-labelledby="v-title">
+    <div class="sheet-h"><h2 id="v-title">Канал</h2><button type="button" class="x" data-close aria-label="Закрыть">×</button></div>
+    <div id="v-body" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+</div>
+
+<div class="sheet" id="s-off" hidden>
+  <div class="sheet-p" role="dialog" aria-modal="true" aria-labelledby="s-off-t">
+    <div class="sheet-h"><h2 id="s-off-t">Офферы</h2><button type="button" class="x" data-close aria-label="Закрыть">×</button></div>
+    <span class="hint">У каждого оффера свой значок: по умолчанию две буквы, можно поставить свою картинку. Она видна только тебе.</span>
+    <div id="off-list"></div>
+  </div>
+</div>
+
 <div class="sheet" id="gate" hidden><div class="sheet-p" style="text-align:center;gap:10px;padding:32px 20px">
   <div class="logo" style="justify-content:center"><b>24</b>SYSTEM</div>
   <p style="margin:8px 0 0" id="gate-t">Открой 24 SYSTEM через Telegram-бота: данные привязаны к твоему аккаунту Telegram.</p>
@@ -501,9 +552,9 @@ function daysAgo(s){return Math.round((parse(todayIso())-parse(s))/864e5)}
 function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
 /* ---------- состояние ---------- */
-var avatars=new Map(),AVA_PX=96,journalAll=false,assets=null,calMonth=null,selDay="",avaFile=null,avaUrl="",saving=false;
+var showDone=false,viewId="",swiped=0,avatars=new Map(),AVA_PX=96,journalAll=false,assets=null,calMonth=null,selDay="",avaFile=null,avaUrl="",saving=false;
 var db=null,channels=new Map(),days=new Map();
-var settings={goal:10000,goals:{},offers:[],remind:{on:false,time:"21:00",tz:""}},remKey="",setReady=false,goalKey="",srcSig="",lastAdd=null,heroShown=-1,heroRaf=0,heroBusy=false;
+var settings={goal:10000,goals:{},offers:[],icons:{},remind:{on:false,week:false,time:"21:00",tz:""}},remKey="",setReady=false,goalKey="",srcSig="",lastAdd=null,heroShown=-1,heroRaf=0,heroBusy=false;
 function goalFor(mk){var g=+settings.goals[mk];return g>0?g:(settings.goal>0?settings.goal:10000)}
 function allOffers(extra){
   var out=BASE_OFFERS.slice();
@@ -513,7 +564,7 @@ function allOffers(extra){
 function saveSettings(change,okMsg){
   if(!guard())return;
   if(!setReady){toast("Настройки ещё загружаются, подожди пару секунд.",true);return}
-  var next={goal:settings.goal,goals:Object.assign({},settings.goals),offers:settings.offers.slice(),remind:Object.assign({},settings.remind)};
+  var next={goal:settings.goal,goals:Object.assign({},settings.goals),offers:settings.offers.slice(),icons:Object.assign({},settings.icons),remind:Object.assign({},settings.remind)};
   change(next);
   enqueue("settings/main",function(){return db.doc("settings/main").set(next)}).then(function(){settings=next;if(okMsg)toast(okMsg);render()},fail);
 }
@@ -670,24 +721,25 @@ document.querySelectorAll("[data-open]").forEach(function(b){
   b.addEventListener("click",function(){
     var id=b.getAttribute("data-open");
     if(id==="s-post"&&!channels.size){toast("Сначала добавь канал.",true);location.hash="channels";return}
-    openSheet(id,id==="s-inc"?"i-amt":"p-title");
+    openSheet(id,id==="s-inc"?"i-amt":id==="s-post"?"p-title":"");
+    if(id==="s-off")renderOffers();
   });
 });
 
 /* ---------- отрисовка ---------- */
 var selSig="";
 function renderRemind(){
-  var r=settings.remind,k=(r.on?"1":"0")+r.time;
+  var r=settings.remind,k=(r.on?"1":"0")+(r.week?"1":"0")+r.time;
   if(k===remKey)return;remKey=k;
-  $("r-on").checked=r.on;$("r-state").textContent=r.on?"Включено":"Выключено";
+  $("r-week").checked=r.week;$("r-on").checked=r.on;$("r-state").textContent=r.on?"Включено":"Выключено";
   if(document.activeElement!==$("r-time"))$("r-time").value=r.time;
 }
 function saveRemind(){
-  var on=$("r-on").checked,time=$("r-time").value,tz="";
+  var on=$("r-on").checked,week=$("r-week").checked,time=$("r-time").value,tz="";
   if(!/^\d{2}:\d{2}$/.test(time))time="21:00";
   try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
   if(!ready()||!setReady){remKey="";renderRemind();guard();return}
-  saveSettings(function(n){n.remind={on:on,time:time,tz:tz,off:-new Date().getTimezoneOffset()}},on?"Напомню в "+time:"Напоминание выключено");
+  saveSettings(function(n){n.remind={on:on,week:week,time:time,tz:tz,off:-new Date().getTimezoneOffset()}},(on||week)?"Сохранено, время "+time:"Сообщения от бота выключены");
 }
 function renderSources(){
   var list=allOffers().concat(["Другое"]),sig=list.join("\u0001");
@@ -760,12 +812,49 @@ function periodCount(posts,c,date){
   posts.forEach(function(p){if(p.ch===c.id&&p.date>=r[0]&&p.date<=r[1])n++});
   return n;
 }
+var PLAT_MONO={yts:"SH",yt:"YT",tt:"TT",ig:"IG"},MONEY="Монетизация YouTube";
+function platBadge(p){return h("span",{class:"bdg",title:PLAT[p]||"","aria-hidden":"true",text:PLAT_MONO[p]||"?"})}
+function offerBadge(o){
+  if(o===MONEY)return h("span",{class:"bdg money","aria-hidden":"true",text:"$"});
+  var k=settings.icons[o],src=k&&avatars.get(k);
+  if(src&&src.indexOf("data:image/")===0)return h("img",{class:"bdg",src:src,alt:""});
+  return h("span",{class:"bdg off","aria-hidden":"true",text:o.replace(/[^0-9A-Za-z\u0400-\u04FF]/g,"").slice(0,2)||"?"});
+}
+function avaP(c,size){return h("span",{class:"ava-w"},ava(c,size),platBadge(c.platform))}
+function renderOffers(){
+  if($("s-off").hidden)return;
+  fill($("off-list"),allOffers().map(function(o){
+    var has=!!(settings.icons[o]&&avatars.get(settings.icons[o])),own=BASE_OFFERS.indexOf(o)<0;
+    var inp=h("input",{type:"file",accept:"image/*",class:"vh","aria-label":"Картинка для оффера "+o});
+    inp.addEventListener("change",function(){
+      var f=inp.files&&inp.files[0];
+      if(!f||!/^image\//.test(f.type)){toast("Нужна картинка: JPG или PNG.",true);return}
+      if(!guard()||!assets)return;
+      var old=settings.icons[o];
+      setStatus("Загружаю значок");
+      shrink(f).then(function(b){return assets.upload(b)}).then(function(r){
+        saveSettings(function(n){n.icons[o]=r.id},"Значок сохранён");
+        if(old)assets.delete(old).catch(function(){});
+      },function(){toast("Картинка не загрузилась. Попробуй другую.",true)}).then(function(){if(ready())setStatus("Синхронизировано","ok")});
+    });
+    return h("div",{class:"off-row"},offerBadge(o),h("div",{class:"t",text:o}),
+      o===MONEY?null:h("label",{class:"mini",style:"position:relative;cursor:pointer"},inp,has?"Заменить":"Картинка"),
+      has?h("button",{type:"button",class:"mini",onclick:function(){
+        var old=settings.icons[o];
+        saveSettings(function(n){delete n.icons[o]},"Значок сброшен");
+        if(old&&assets)assets.delete(old).catch(function(){});
+      }},"Сбросить"):null,
+      own?h("button",{type:"button",class:"del","aria-label":"Убрать оффер "+o+" из списка",onclick:function(){
+        saveSettings(function(n){n.offers=n.offers.filter(function(x){return x!==o});delete n.icons[o]},"Оффер убран");
+      }},"×"):null);
+  }));
+}
 function chips(c){
   return h("div",{class:"chips"},
     h("span",{class:"chip",text:PLAT[c.platform]||"Канал"}),
     c.lang?h("span",{class:"chip",text:c.lang}):null,
     c.niche?h("span",{class:"chip",text:c.niche}):null,
-    c.offers.map(function(o){return h("span",{class:"chip offer",text:o})}));
+    c.offers.map(function(o){return h("span",{class:"chip ic offer"},offerBadge(o),o)}));
 }
 function progress(n,plan,pop,per){
   var kids=[h("span",{class:"cnt num",text:(plan>0?n+"/"+plan:String(n))+(per&&PER_SHORT[per]?" "+PER_SHORT[per]:"")})];
@@ -775,17 +864,122 @@ function progress(n,plan,pop,per){
   }
   return h("div",{class:"prog"},kids);
 }
+function swipe(el,onRight,onLeft){
+  var x0=0,y0=0,dx=0,act=false,lock=0;
+  el.addEventListener("touchstart",function(e){
+    if(e.touches.length!==1)return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;act=true;lock=0;
+  },{passive:true});
+  el.addEventListener("touchmove",function(e){
+    if(!act)return;
+    var x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;
+    if(!lock){if(Math.abs(x)<10&&Math.abs(y)<10)return;lock=Math.abs(x)>Math.abs(y)*1.3?1:2}
+    if(lock===2){act=false;dx=0;el.style.transform="";el.classList.remove("sw-r","sw-l");return}
+    dx=Math.max(-120,Math.min(120,x));
+    el.style.transform="translateX("+dx+"px)";
+    el.classList.toggle("sw-r",dx>64);el.classList.toggle("sw-l",dx<-64);
+  },{passive:true});
+  function end(cancel){
+    var d=cancel?0:dx;act=false;dx=0;
+    el.style.transition="transform .18s ease";el.style.transform="";
+    setTimeout(function(){el.style.transition=""},200);
+    el.classList.remove("sw-r","sw-l");
+    if(d>64){swiped=Date.now();onRight()}else if(d<-64){swiped=Date.now();onLeft()}
+  }
+  el.addEventListener("touchend",function(){end(false)});
+  el.addEventListener("touchcancel",function(){end(true)});
+}
+function undoLast(c,a,date){
+  if(!a.length){toast("На этот день у канала нет отметок.",true);return}
+  var last=a.slice().sort(function(x,y){return y.t-x.t})[0];
+  delEntry("posts",date,last.id,"Отметка убрана");
+}
+function openView(id){
+  if(Date.now()-swiped<400)return;
+  viewId=id;openSheet("s-view","");renderView();
+}
+function renderView(){
+  if($("s-view").hidden||!viewId)return;
+  var c=null;chList().forEach(function(x){if(x.id===viewId)c=x});
+  if(!c){closeSheet();return}
+  var posts=flat("posts").filter(function(p){return p.ch===c.id}),inc=flat("income").filter(function(x){return x.ch===c.id});
+  var t=todayIso(),mk=t.slice(0,7),pm=0,im=0,ia=0,i,d;
+  posts.forEach(function(p){if(p.date.slice(0,7)===mk)pm++});
+  inc.forEach(function(x){ia+=x.amt;if(x.date.slice(0,7)===mk)im+=x.amt});
+  $("v-title").textContent=c.name;
+  /* доход за 30 дней */
+  var days30=[],per={},mx=0;
+  d=parse(t);d.setDate(d.getDate()-29);
+  for(i=0;i<30;i++){days30.push(iso(d));d.setDate(d.getDate()+1)}
+  inc.forEach(function(x){per[x.date]=(per[x.date]||0)+x.amt});
+  days30.forEach(function(s){if((per[s]||0)>mx)mx=per[s]});
+  var sum30=0;days30.forEach(function(s){sum30+=per[s]||0});
+  /* выкладка за 5 недель, пн-вс */
+  var cnt={},born=c.created?iso(new Date(c.created)):"",cells=[],start=parse(periodRange("week",t)[0]);
+  posts.forEach(function(p){cnt[p.date]=(cnt[p.date]||0)+1});
+  start.setDate(start.getDate()-28);
+  for(i=0;i<35;i++){
+    var s=iso(start),n=cnt[s]||0,cls="";
+    if(s>t)cls="fut";
+    else if(n>0)cls=(c.per==="day"&&c.plan>0&&n<c.plan)?"part":"full";
+    else if(c.per==="day"&&c.plan>0&&s>=born&&s<t)cls="miss";
+    cells.push(h("div",{class:cls,title:dayLabel(s)+": "+n,text:n?String(n):(s>t?"":"·")}));
+    start.setDate(start.getDate()+1);
+  }
+  var list=posts.slice().sort(function(x,y){return x.date<y.date?1:x.date>y.date?-1:y.t-x.t}).slice(0,60);
+  var link=/^https:\/\//i.test(c.url)?h("a",{class:"mini",href:c.url,target:"_blank",rel:"noopener noreferrer"},"Открыть канал ↗"):null;
+  fill($("v-body"),[
+    h("div",{class:"ch-id"},avaP(c,"lg"),h("div",{style:"min-width:0;display:flex;flex-direction:column;gap:7px"},chips(c),
+      h("div",{class:"sub mut",style:"font-size:13px",text:(c.plan>0?"План "+c.plan+" "+PER_TXT[c.per]:"Без плана")+(c.note?" · "+c.note:"")}))),
+    h("div",{class:"ch-act"},link,h("button",{type:"button",class:"mini",onclick:function(){closeSheet();startEdit(c)}},"Изменить"),
+      h("button",{type:"button",class:"plus",onclick:function(){addPost(c.id,todayIso(),"")}},"+1 сегодня")),
+    h("div",{class:"kpis num"},
+      h("div",{},h("span",{class:"lab",text:"Ролики, месяц"}),h("b",{text:String(pm)})),
+      h("div",{},h("span",{class:"lab",text:"Доход, месяц"}),h("b",{text:money(im)})),
+      h("div",{},h("span",{class:"lab",text:"Ролики, всего"}),h("b",{text:String(posts.length)})),
+      h("div",{},h("span",{class:"lab",text:"Доход, всего"}),h("b",{text:money(ia)}))),
+    h("div",{class:"head"},h("span",{class:"lab",text:"Доход за 30 дней"}),h("span",{class:"lab num",text:money(sum30)})),
+    h("div",{class:"mini-bars","aria-hidden":"true"},days30.map(function(s){return h("span",{title:dayLabel(s)+": "+money(per[s]||0)},h("i",{style:"height:"+((per[s]||0)>0&&mx>0?Math.max(6,per[s]/mx*100):0)+"%"}))})),
+    h("div",{class:"head"},h("span",{class:"lab",text:"Выкладка за 5 недель, пн-вс"})),
+    h("div",{class:"wk"},cells),
+    h("div",{class:"head"},h("span",{class:"lab",text:"Ролики"}),h("span",{class:"lab num",text:posts.length?"всего "+posts.length:""})),
+    h("div",{},list.length?list.map(function(p){
+      var dd=parse(p.date);
+      return h("div",{class:"item"},h("div",{class:"t"},p.title||"Без названия",h("small",{text:dd.getDate()+" "+MONTHS_G[dd.getMonth()]})),
+        delBtn("v:"+p.id,function(){delEntry("posts",p.date,p.id)}));
+    }):[h("div",{class:"mut",text:"Роликов пока нет."})])
+  ]);
+}
+function streaks(list,posts){
+  var cnt={},tot={},min="",t=todayIso(),daily=list.filter(function(c){return c.per==="day"&&c.plan>0}).map(function(c){return {id:c.id,plan:c.plan,born:c.created?iso(new Date(c.created)):""}});
+  posts.forEach(function(p){cnt[p.ch+"|"+p.date]=(cnt[p.ch+"|"+p.date]||0)+1;tot[p.date]=(tot[p.date]||0)+1;if(!min||p.date<min)min=p.date});
+  function closed(s){
+    if(!tot[s])return false;
+    for(var i=0;i<daily.length;i++){var c=daily[i];if(c.born<=s&&(cnt[c.id+"|"+s]||0)<c.plan)return false}
+    return true;
+  }
+  var cur=0,best=0,run=0,d,s,i;
+  if(!min)return {cur:0,best:0};
+  d=parse(t);if(!closed(t))d.setDate(d.getDate()-1);
+  for(i=0;i<3000;i++){s=iso(d);if(!closed(s))break;cur++;d.setDate(d.getDate()-1)}
+  d=parse(min);
+  for(i=0;i<3000;i++){s=iso(d);if(s>t)break;if(closed(s)){run++;if(run>best)best=run}else run=0;d.setDate(d.getDate()+1)}
+  return {cur:cur,best:Math.max(best,cur)};
+}
 function dayRow(c,a,date,pn){
   var n=c.per==="day"?a.length:pn,done=c.plan>0?n>=c.plan:a.length>0;
   var titles=a.map(function(p){return p.title}).filter(Boolean).join(" · ");
-  return h("div",{class:"row"+(done?" done":"")},
-    ava(c),
+  var row=h("div",{class:"row"+(done?" done":"")},
+    h("button",{type:"button",class:"tap","aria-label":"Открыть канал "+c.name,onclick:function(){openView(c.id)}},
+    avaP(c),
     h("div",{class:"info"},
       h("div",{class:"name",text:c.name}),
       date===todayIso()?chips(c):null,
-      (titles||(date===todayIso()&&c.note))?h("div",{class:"sub",text:titles||c.note}):null),
+      (titles||(date===todayIso()&&c.note))?h("div",{class:"sub",text:titles||c.note}):null)),
     progress(n,c.plan,!!lastAdd&&lastAdd.ch===c.id&&lastAdd.date===date&&Date.now()-lastAdd.at<900,c.per),
     h("button",{type:"button",class:"plus","aria-label":"Отметить ролик на канале "+c.name+", "+dayLabel(date),onclick:function(){addPost(c.id,date,"")}},"+1"));
+  swipe(row,function(){addPost(c.id,date,"")},function(){undoLast(c,a,date)});
+  return row;
 }
 
 function renderToday(list,posts){
@@ -798,12 +992,23 @@ function renderToday(list,posts){
   });
   rows.sort(function(x,y){return x.done-y.done});
   $("today-count").textContent=!list.length?"":(leftN>0?"не закрыто каналов: "+leftN:"всё выложено");
-  $("open-post").hidden=!list.length;
+  $("open-post").hidden=!list.length;$("swipe-hint").hidden=!list.length;
   if(!list.length){
     fill($("today-list"),[h("div",{class:"empty"},"Каналов пока нет. ",h("a",{href:"#channels",text:"Добавь первый канал"}),", и здесь появится список на каждый день.")]);
     return;
   }
-  fill($("today-list"),rows.map(function(r){return dayRow(r.c,r.a,t,r.pn)}));
+  var open=rows.filter(function(r){return !r.done}),closed=rows.filter(function(r){return r.done});
+  var kids=open.map(function(r){return dayRow(r.c,r.a,t,r.pn)});
+  if(!open.length)kids.push(h("div",{class:"empty",text:"На сегодня всё выложено."}));
+  if(closed.length){
+    kids.push(h("button",{type:"button",class:"fold","aria-expanded":showDone?"true":"false",onclick:function(){showDone=!showDone;render()}},
+      h("span",{text:"Закрыто: "+closed.length}),h("span",{text:showDone?"Скрыть":"Показать"})));
+    if(showDone)closed.forEach(function(r){kids.push(dayRow(r.c,r.a,t,r.pn))});
+  }
+  fill($("today-list"),kids);
+  var st=streaks(list,posts),sb=$("streak");
+  sb.hidden=!st.best;
+  if(st.best)fill(sb,[h("span",{text:"Серия"}),h("b",{text:st.cur+" дн."}),h("i",{text:"рекорд "+st.best})]);
 }
 
 function renderChannels(list,posts,inc){
@@ -818,9 +1023,9 @@ function renderChannels(list,posts,inc){
     var lastTxt=ago<0?"Роликов ещё нет":(ago===0?"Последний ролик сегодня":(ago===1?"Последний ролик вчера":"Последний ролик "+ago+" дн. назад"));
     var link=/^https:\/\//i.test(c.url)?h("a",{class:"mini",href:c.url,target:"_blank",rel:"noopener noreferrer"},"Открыть ↗"):null;
     return h("div",{class:"ch"},
-      h("div",{class:"ch-id"},ava(c,"lg"),
+      h("div",{class:"ch-id"},avaP(c,"lg"),
         h("div",{style:"min-width:0;display:flex;flex-direction:column;gap:7px"},
-          h("div",{class:"name",text:c.name}),chips(c))),
+          h("button",{type:"button",class:"tap name",style:"display:block",onclick:function(){openView(c.id)}},c.name),chips(c))),
       h("div",{class:"kpis num"},
         h("div",{},h("span",{class:"lab",text:"Ролики, месяц"}),h("b",{text:String(pm)})),
         h("div",{},h("span",{class:"lab",text:"Доход, месяц"}),h("b",{text:money(im)})),
@@ -1003,7 +1208,7 @@ function render(){
   raf=(window.requestAnimationFrame||setTimeout)(function(){
     raf=0;
     var list=chList(),posts=flat("posts"),inc=flat("income");
-    renderRemind();renderSources();renderSelects(list);renderHero(inc);renderToday(list,posts);renderChannels(list,posts,inc);
+    renderRemind();renderOffers();renderView();renderSources();renderSelects(list);renderHero(inc);renderToday(list,posts);renderChannels(list,posts,inc);
     renderCalendar(list,posts,inc);renderGrid(list,posts);renderJournal(posts);renderIncome(inc);
   });
 }
@@ -1132,6 +1337,7 @@ function startEdit(c){
 }
 $("r-on").addEventListener("change",saveRemind);
 $("r-time").addEventListener("change",saveRemind);
+$("r-week").addEventListener("change",saveRemind);
 $("o-add").addEventListener("click",addOwnOffer);
 $("o-new").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();addOwnOffer()}});
 $("open-ch").addEventListener("click",function(){resetChForm();openSheet("s-ch","c-name")});
@@ -1209,11 +1415,13 @@ function start(d){
     synced();render();
   },subErr);
   db.doc("settings/main").onSnapshot(function(s){
-    var d=(s.exists&&s.data())||{},n={goal:10000,goals:{},offers:[],remind:{on:false,time:"21:00",tz:""}},k;
+    var d=(s.exists&&s.data())||{},n={goal:10000,goals:{},offers:[],icons:{},remind:{on:false,week:false,time:"21:00",tz:""}},k;
+    if(d.icons&&typeof d.icons==="object")for(k in d.icons)if(/^a_[a-z0-9]{6,40}$/.test(String(d.icons[k]))&&k.length<=40)n.icons[k]=String(d.icons[k]);
     if(d.remind&&typeof d.remind==="object"){
       n.remind.on=d.remind.on===true;
       if(/^\d{2}:\d{2}$/.test(String(d.remind.time||"")))n.remind.time=String(d.remind.time);
       n.remind.tz=String(d.remind.tz||"").slice(0,64);
+      n.remind.week=d.remind.week===true;
     }
     if(+d.goal>0)n.goal=+d.goal;
     if(d.goals&&typeof d.goals==="object")for(k in d.goals)if(/^\d{4}-\d{2}$/.test(k)&&+d.goals[k]>0)n.goals[k]=+d.goals[k];

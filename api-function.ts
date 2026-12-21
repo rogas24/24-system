@@ -163,72 +163,127 @@ function localNow(tz: string, off: unknown): { date: string; min: number } | nul
   const d = new Date(Date.now() + o * 60000);
   return { date: ymd(d), min: d.getUTCHours() * 60 + d.getUTCMinutes() };
 }
+function usd(n: number) {
+  return (Math.round(n * 100) / 100).toLocaleString("ru-RU") + " $";
+}
 async function runReminders(token: string) {
-  const { data, error } = await sb.from("docs").select("user_id,data").eq("coll", "settings").eq("id", "main")
-    .eq("data->remind->>on", "true").limit(2000);
-  if (error) throw error;
+  const base = () => sb.from("docs").select("user_id,data").eq("coll", "settings").eq("id", "main");
+  const q1 = await base().eq("data->remind->>on", "true").limit(2000);
+  const q2 = await base().eq("data->remind->>week", "true").limit(2000);
+  if (q1.error) throw q1.error;
+  if (q2.error) throw q2.error;
+  const users = new Map<number, Record<string, unknown>>();
+  for (const row of [...(q1.data ?? []), ...(q2.data ?? [])]) {
+    if (isObj(row.data) && isObj(row.data.remind)) users.set(Number(row.user_id), row.data.remind);
+  }
   let sent = 0;
-  for (const row of data ?? []) {
+  for (const [uid, r] of users) {
     try {
-      const uid = Number(row.user_id);
-      const r = isObj(row.data) && isObj(row.data.remind) ? row.data.remind : null;
-      if (!r) continue;
       const m = /^(\d{2}):(\d{2})$/.exec(String(r.time || ""));
       const now = localNow(String(r.tz || ""), r.off);
       if (!m || !now) continue;
       const target = Number(m[1]) * 60 + Number(m[2]);
       if (now.min < target || now.min >= target + 30) continue;
-      const key = { user_id: uid, coll: "sys", id: "remind" };
-      const last = await sb.from("docs").select("data").match(key).maybeSingle();
-      if (last.data && isObj(last.data.data) && last.data.data.last === now.date) continue;
-      await sb.from("docs").upsert({ ...key, data: { last: now.date }, updated_at: new Date().toISOString() });
 
       const [Y, M, D] = now.date.split("-").map(Number);
-      const today = new Date(Date.UTC(Y, M - 1, D));
-      const dow = (today.getUTCDay() + 6) % 7; // 0 = понедельник
+      const dow = (new Date(Date.UTC(Y, M - 1, D)).getUTCDay() + 6) % 7; // 0 = понедельник
       const weekStart = ymd(new Date(Date.UTC(Y, M - 1, D - dow)));
       const monthStart = now.date.slice(0, 8) + "01";
       const lastOfMonth = new Date(Date.UTC(Y, M, 0)).getUTCDate() === D;
+
+      // что из двух сообщений ещё не отправлено
+      const dayKey = { user_id: uid, coll: "sys", id: "remind" };
+      const weekKey = { user_id: uid, coll: "sys", id: "week" };
+      let doDay = r.on === true;
+      let doWeek = r.week === true && dow === 6;
+      if (doDay) {
+        const last = await sb.from("docs").select("data").match(dayKey).maybeSingle();
+        if (last.data && isObj(last.data.data) && last.data.data.last === now.date) doDay = false;
+      }
+      if (doWeek) {
+        const last = await sb.from("docs").select("data").match(weekKey).maybeSingle();
+        if (last.data && isObj(last.data.data) && last.data.data.last === weekStart) doWeek = false;
+      }
+      if (!doDay && !doWeek) continue;
+      const stamp = new Date().toISOString();
+      if (doDay) await sb.from("docs").upsert({ ...dayKey, data: { last: now.date }, updated_at: stamp });
+      if (doWeek) await sb.from("docs").upsert({ ...weekKey, data: { last: weekStart }, updated_at: stamp });
+
       const from = weekStart < monthStart ? weekStart : monthStart;
       const ch = await sb.from("docs").select("id,data").eq("user_id", uid).eq("coll", "channels").limit(500);
       const dy = await sb.from("docs").select("id,data").eq("user_id", uid).eq("coll", "days").gte("id", from).lte("id", now.date).limit(100);
       if (ch.error || dy.error) continue;
-      const cnt: Record<string, { day: number; week: number; month: number }> = {};
+      const cnt: Record<string, { day: number; week: number; month: number; money: number }> = {};
+      const at = (id: string) => (cnt[id] ??= { day: 0, week: 0, month: 0, money: 0 });
+      let weekPosts = 0;
+      let weekMoney = 0;
       for (const d of dy.data ?? []) {
         const posts = isObj(d.data) && isObj(d.data.posts) ? d.data.posts : {};
         for (const k of Object.keys(posts)) {
           const p = posts[k];
           if (!isObj(p) || p.del) continue;
-          const c = (cnt[String(p.ch || "")] ??= { day: 0, week: 0, month: 0 });
+          const c = at(String(p.ch || ""));
           if (d.id === now.date) c.day++;
-          if (d.id >= weekStart) c.week++;
+          if (d.id >= weekStart) { c.week++; weekPosts++; }
           if (d.id >= monthStart) c.month++;
         }
+        const income = isObj(d.data) && isObj(d.data.income) ? d.data.income : {};
+        for (const k of Object.keys(income)) {
+          const x = income[k];
+          if (!isObj(x) || x.del || d.id < weekStart) continue;
+          const a = Number(x.amt) || 0;
+          at(String(x.ch || "")).money += a;
+          weekMoney += a;
+        }
       }
-      const lines: string[] = [];
-      for (const c of ch.data ?? []) {
+      const kb = { inline_keyboard: [[{ text: "Открыть 24 SYSTEM", web_app: { url: APP_URL } }]] };
+      const chans = (ch.data ?? []).map((c) => {
         const cd = isObj(c.data) ? c.data : {};
-        const plan = Math.max(0, Number(cd.plan) || 0);
-        if (!plan) continue;
-        const per = cd.per === "week" || cd.per === "month" ? cd.per : "day";
-        const n = cnt[c.id] ?? { day: 0, week: 0, month: 0 };
-        const name = String(cd.name || "Канал").slice(0, 60);
-        if (per === "day" && n.day < plan) lines.push("• " + name + ": " + n.day + " из " + plan + " сегодня");
-        if (per === "week" && dow === 6 && n.week < plan) lines.push("• " + name + ": " + n.week + " из " + plan + " за неделю");
-        if (per === "month" && lastOfMonth && n.month < plan) lines.push("• " + name + ": " + n.month + " из " + plan + " за месяц");
-      }
-      if (!lines.length) continue;
-      const ok = await tgCall(token, "sendMessage", {
-        chat_id: uid,
-        text: "Не всё выложено по плану:\n\n" + lines.slice(0, 25).join("\n"),
-        reply_markup: { inline_keyboard: [[{ text: "Открыть 24 SYSTEM", web_app: { url: APP_URL } }]] },
+        return {
+          id: String(c.id),
+          name: String(cd.name || "Канал").slice(0, 60),
+          plan: Math.max(0, Number(cd.plan) || 0),
+          per: cd.per === "week" || cd.per === "month" ? String(cd.per) : "day",
+          n: cnt[String(c.id)] ?? { day: 0, week: 0, month: 0, money: 0 },
+        };
       });
-      if (ok) sent++;
+
+      if (doDay) {
+        const lines: string[] = [];
+        for (const c of chans) {
+          if (!c.plan) continue;
+          if (c.per === "day" && c.n.day < c.plan) lines.push("• " + c.name + ": " + c.n.day + " из " + c.plan + " сегодня");
+          if (c.per === "week" && dow === 6 && c.n.week < c.plan) lines.push("• " + c.name + ": " + c.n.week + " из " + c.plan + " за неделю");
+          if (c.per === "month" && lastOfMonth && c.n.month < c.plan) lines.push("• " + c.name + ": " + c.n.month + " из " + c.plan + " за месяц");
+        }
+        if (lines.length && await tgCall(token, "sendMessage", {
+          chat_id: uid,
+          text: "Не всё выложено по плану:\n\n" + lines.slice(0, 25).join("\n"),
+          reply_markup: kb,
+        })) sent++;
+      }
+      if (doWeek) {
+        const top = chans.filter((c) => c.n.week > 0 || c.n.money > 0)
+          .sort((a, b) => b.n.money - a.n.money || b.n.week - a.n.week).slice(0, 15)
+          .map((c) => "• " + c.name + ": " + c.n.week + " рол., " + usd(c.n.money));
+        const lag: string[] = [];
+        for (const c of chans) {
+          if (!c.plan) continue;
+          if (c.per === "day" && c.n.week < c.plan * 7) lag.push("• " + c.name + ": " + c.n.week + " из " + c.plan * 7);
+          if (c.per === "week" && c.n.week < c.plan) lag.push("• " + c.name + ": " + c.n.week + " из " + c.plan);
+        }
+        const none = at("").money;
+        let text = "Итог недели\n\nРоликов: " + weekPosts + "\nДоход: " + usd(weekMoney);
+        if (top.length) text += "\n\nПо каналам:\n" + top.join("\n");
+        if (none > 0) text += "\n• Без канала: " + usd(none);
+        text += lag.length ? "\n\nНедобор по плану:\n" + lag.slice(0, 15).join("\n") : "\n\nПлан по всем каналам закрыт.";
+        if (await tgCall(token, "sendMessage", { chat_id: uid, text, reply_markup: kb })) sent++;
+      }
     } catch (e) {
       console.error(e);
     }
   }
-  return { checked: (data ?? []).length, sent };
+  return { checked: users.size, sent };
 }
 
 Deno.serve(async (req) => {
