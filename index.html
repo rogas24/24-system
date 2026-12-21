@@ -87,8 +87,17 @@ section.enter>div>*:nth-child(2){animation-delay:.06s}section.enter>div>*:nth-ch
 .dots i.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.7)}100%{transform:scale(1)}}
 .streak{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;padding:5px 10px;border-radius:99px;border:1px solid var(--hero-line);font:700 11px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--hero-ink)}
-.streak b{color:var(--acc);font-size:13px}
-.streak i{font-style:normal;color:var(--hero-mut);font-weight:500}
+.streak{gap:5px;padding:5px 11px 5px 7px}
+.streak b{color:var(--hero-ink);font-size:13px;font-weight:700}
+.streak i{font-style:normal;color:var(--hero-ink);font-weight:700;font-size:13px}
+.streak .fl{width:18px;height:18px;flex-shrink:0}
+.streak .fl.cur{fill:#FF7A1A}
+.streak .fl.rec{fill:#4ADE80}
+.streak .st-sep{width:1px;height:14px;background:var(--hero-line);margin:0 5px}
+.rnum{display:flex;gap:2px;margin-top:-12px}
+.rnum span{flex:1;min-width:0;text-align:center;font:700 8px/1 var(--mono);letter-spacing:-.06em;white-space:nowrap;color:var(--hero-mut)}
+.rnum .full{color:#4ADE80}.rnum .part{color:#FFD60A}.rnum .miss{color:#F87171}
+.rnum .now{text-decoration:underline;text-underline-offset:2px}
 .row{touch-action:pan-y;transition:background-color .15s ease}
 .row.sw-r{background:color-mix(in srgb,var(--good) 20%,transparent)}
 .row.sw-l{background:color-mix(in srgb,var(--bad) 16%,transparent)}
@@ -174,7 +183,13 @@ img.ava{display:block;background:var(--line)}
       <div class="hero-top">
         <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
           <div class="lab" id="hero-eyebrow"></div>
-          <div class="streak" id="streak" hidden></div>
+          <div class="streak" id="streak" hidden>
+            <svg class="fl cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.300 2c.9 3.400-1.200 5.200-2.900 7.300C7.800 11.300 6.500 13.200 6.500 15.700a5.500 5.500 0 0 0 11 0c0-2.300-1-4.100-2.300-5.700-.4 1.300-1.100 2.100-2 2.600.4-3.500-.4-7.400-.9-10.600z"/></svg>
+            <b id="st-cur"></b>
+            <span class="st-sep" aria-hidden="true"></span>
+            <svg class="fl rec" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.300 2c.9 3.400-1.200 5.200-2.900 7.300C7.800 11.300 6.500 13.200 6.500 15.700a5.500 5.500 0 0 0 11 0c0-2.300-1-4.100-2.300-5.700-.4 1.300-1.100 2.100-2 2.600.4-3.500-.4-7.400-.9-10.600z"/></svg>
+            <i id="st-best"></i>
+          </div>
         </div>
         <button type="button" class="btn sm" data-open="s-inc">+ Доход</button>
       </div>
@@ -184,6 +199,7 @@ img.ava{display:block;background:var(--line)}
       </div>
       <div class="track" role="progressbar" aria-label="Прогресс к цели" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hero-bar"><i></i><b id="hero-tick" title="Где надо быть сегодня, чтобы идти по графику"></b></div>
       <div class="ruler" id="ruler" aria-hidden="true"></div>
+      <div class="rnum" id="ruler-n" aria-label="Роликов по дням месяца"></div>
       <div class="hero-stats num">
         <div><span class="lab">Сегодня</span><b id="hero-today">0&nbsp;$</b></div>
         <div><span class="lab">Темп месяца</span><b id="hero-pace">0&nbsp;$</b></div>
@@ -983,6 +999,7 @@ function dayRow(c,a,date,pn){
 }
 
 function renderToday(list,posts){
+  renderHeroDays(list,posts);
   var t=todayIso(),by={},leftN=0;
   posts.forEach(function(p){if(p.date===t)(by[p.ch]=by[p.ch]||[]).push(p)});
   var rows=list.map(function(c){
@@ -1008,7 +1025,25 @@ function renderToday(list,posts){
   fill($("today-list"),kids);
   var st=streaks(list,posts),sb=$("streak");
   sb.hidden=!st.best;
-  if(st.best)fill(sb,[h("span",{text:"Серия"}),h("b",{text:st.cur+" дн."}),h("i",{text:"рекорд "+st.best})]);
+  if(st.best){
+    $("st-cur").textContent=st.cur+" дн.";$("st-best").textContent=String(st.best);
+    sb.setAttribute("aria-label","Серия "+st.cur+" дн., рекорд "+st.best);
+  }
+}
+/* под линейкой дохода: сколько роликов в каждый день месяца и закрыт ли дневной план */
+function renderHeroDays(list,posts){
+  var now=new Date(),t=iso(now),mk=t.slice(0,7),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  var plan=0,pc={},i,out=[];
+  list.forEach(function(c){if(c.per==="day")plan+=c.plan});
+  posts.forEach(function(p){if(p.date.slice(0,7)===mk)pc[p.date]=(pc[p.date]||0)+1});
+  for(i=1;i<=dim;i++){
+    var s=mk+"-"+pad(i),n=pc[s]||0,cls="";
+    if(s>t)cls="";
+    else if(n>0)cls=(plan>0&&n<plan)?"part":"full";
+    else if(plan>0&&s<t)cls="miss";
+    out.push(h("span",{class:cls+(s===t?" now":""),title:i+" "+MONTHS_G[now.getMonth()]+": роликов "+n,text:s>t?"":String(n)}));
+  }
+  fill($("ruler-n"),out);
 }
 
 function renderChannels(list,posts,inc){
