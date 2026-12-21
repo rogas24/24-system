@@ -116,6 +116,15 @@ html:root[data-fest="ny"]{--hero:#0A1D18;--hero-line:#1E3A31;--hero-mut:#9DB8AE}
 html:root[data-fest="val"]{--acc:#FF5C8A;--hero:#260D18;--hero-line:#43182B;--hero-mut:#C9A3B2}
 html:root[data-fest="spring"]{--acc:#4ADE80;--hero:#0D2418;--hero-line:#1D3F2C;--hero-mut:#A3C2B0}
 html:root[data-fest="hw"]{--acc:#FF8A1F;--hero:#170F24;--hero-line:#2E2145;--hero-mut:#B3A6C9}
+.fest-note{font:700 11px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:#FFD60A}
+.drift{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:16px;fill:#FFFFFF;z-index:0;display:none;pointer-events:none}
+html:root[data-fest="ny"] .drift{display:block}
+html:root[data-fest="ny"] .hero{padding-bottom:34px}
+html:root[data-fest="ny"] .hero .btn.sm,html:root[data-fest="ny"] .nav a[aria-current="page"],html:root[data-fest="ny"] .logo b{position:relative}
+html:root[data-fest="ny"] .hero .btn.sm::before,html:root[data-fest="ny"] .nav a[aria-current="page"]::before,html:root[data-fest="ny"] .logo b::before{content:"";position:absolute;left:7%;right:7%;top:-5px;height:9px;background:#FFFFFF;border-radius:9px 11px 5px 7px/9px 9px 4px 5px;box-shadow:0 1.500px 0 rgba(96,140,190,.55)}
+html:root[data-fest="ny"] .logo::after{content:"✦";color:var(--acc);font-size:13px;margin-left:2px;animation:twinkle 1.800s ease-in-out infinite!important}
+html:root[data-fest] .garland i{animation:twinkle 2.400s ease-in-out infinite!important}
+html:root[data-fest="ny"] .hero::before{animation:glow 7s ease-in-out infinite alternate!important}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .garland{position:absolute;left:0;right:0;top:0;height:22px;z-index:0;pointer-events:none;display:none}
 html:root[data-fest="ny"] .garland{display:block}
@@ -196,9 +205,11 @@ img.ava{display:block;background:var(--line)}
   <div style="display:flex;flex-direction:column;gap:14px">
     <div class="hero">
       <div class="garland" aria-hidden="true"><svg viewBox="0 0 320 22" preserveAspectRatio="none"><path d="M0.0 6.3 L5.3 7.4 L10.7 8.4 L16.0 9.4 L21.3 10.1 L26.7 10.6 L32.0 10.9 L37.3 11.0 L42.7 10.8 L48.0 10.3 L53.3 9.6 L58.7 8.8 L64.0 7.7 L69.3 6.6 L74.7 5.5 L80.0 4.4 L85.3 3.4 L90.7 2.5 L96.0 1.8 L101.3 1.3 L106.7 1.0 L112.0 1.0 L117.3 1.3 L122.7 1.8 L128.0 2.5 L133.3 3.4 L138.7 4.5 L144.0 5.6 L149.3 6.7 L154.7 7.8 L160.0 8.8 L165.3 9.7 L170.7 10.4 L176.0 10.8 L181.3 11.0 L186.7 10.9 L192.0 10.6 L197.3 10.1 L202.7 9.3 L208.0 8.4 L213.3 7.3 L218.7 6.2 L224.0 5.1 L229.3 4.0 L234.7 3.0 L240.0 2.2 L245.3 1.5 L250.7 1.1 L256.0 1.0 L261.3 1.1 L266.7 1.5 L272.0 2.1 L277.3 2.9 L282.7 3.8 L288.0 4.9 L293.3 6.0 L298.7 7.2 L304.0 8.2 L309.3 9.2 L314.7 10.0 L320.0 10.6" fill="none" stroke="#3A5A4E" stroke-width="1" vector-effect="non-scaling-stroke"/></svg><i style="left:4.0%;top:11.8px"></i><i style="left:11.7%;top:14.0px"></i><i style="left:19.3%;top:11.2px"></i><i style="left:27.0%;top:6.2px"></i><i style="left:34.7%;top:4.0px"></i><i style="left:42.3%;top:6.8px"></i><i style="left:50.0%;top:11.8px"></i><i style="left:57.7%;top:14.0px"></i><i style="left:65.3%;top:11.2px"></i><i style="left:73.0%;top:6.2px"></i><i style="left:80.7%;top:4.0px"></i><i style="left:88.3%;top:6.8px"></i><i style="left:96.0%;top:11.8px"></i></div>
+      <svg class="drift" viewBox="0 0 320 18" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18V9c18-7 34-7 52-2s36 6 56 0 38-8 58-3 36 7 54 2 34-8 52-4 32 6 48 1v15z"/></svg>
       <div class="hero-top">
         <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
           <div class="lab" id="hero-eyebrow"></div>
+          <div class="fest-note" id="fest-note" hidden></div>
           <div class="streak" id="streak" hidden>
             <svg class="fl cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.300 2c.9 3.400-1.200 5.200-2.900 7.300C7.800 11.300 6.500 13.200 6.500 15.700a5.500 5.500 0 0 0 11 0c0-2.300-1-4.100-2.300-5.700-.4 1.300-1.100 2.100-2 2.600.4-3.500-.4-7.400-.9-10.600z"/></svg>
             <b id="st-cur"></b>
@@ -228,19 +239,6 @@ img.ava{display:block;background:var(--line)}
       <div class="rows" id="today-list"></div>
       <span class="hint" id="swipe-hint">Свайп по каналу вправо: +1. Влево: убрать последнюю отметку. Нажатие открывает канал.</span>
       <button type="button" class="link" data-open="s-post" id="open-post">Отметить ролик с названием или за другой день</button>
-    </div>
-
-    <div class="card">
-      <h2>Оформление</h2>
-      <div class="form">
-        <label class="f"><span class="lab">Праздничная тема</span><select id="th-fest">
-          <option value="auto">Сама по праздникам</option><option value="off">Без праздников</option><option value="ny">Новый год</option><option value="val">14 февраля</option><option value="spring">Весна</option><option value="hw">Хэллоуин</option>
-        </select></label>
-        <label class="f"><span class="lab">Светлая или тёмная</span><select id="th-base">
-          <option value="auto">Как в Telegram</option><option value="light">Светлая</option><option value="dark">Тёмная</option>
-        </select></label>
-      </div>
-      <span class="hint" id="th-hint"></span>
     </div>
 
     <div class="card">
@@ -729,6 +727,7 @@ function delEntry(kind,date,id,quiet){
 function addPost(ch,date,title){
   lastAdd={ch:ch,date:date,at:Date.now()};
   return addEntry("posts",date,{ch:ch,title:title,t:Date.now()}).then(function(id){
+    if(id)fxBurst();
     if(id)toast("Ролик отмечен",false,{label:"Отменить",fn:function(){delEntry("posts",date,id,"Отменено")}});
     return !!id;
   });
@@ -783,11 +782,8 @@ function festByDate(){
   if(k>=1028||k===1101)return "hw";
   return "";
 }
-function festNow(){
-  var f=settings.theme.fest;
-  return f==="auto"?festByDate():(f==="off"?"":f);
-}
-var fx={cv:null,ctx:null,raf:0,type:"",ps:[],w:0,h:0};
+function festNow(){return festByDate()}
+var fx={cv:null,ctx:null,raf:0,type:"",ps:[],bs:[],w:0,h:0};
 function isDark(){
   var a=document.documentElement.getAttribute("data-theme");
   if(a)return a==="dark";
@@ -795,7 +791,7 @@ function isDark(){
 }
 function fxStop(){
   if(fx.raf)cancelAnimationFrame(fx.raf);
-  fx.raf=0;fx.type="";fx.ps=[];
+  fx.raf=0;fx.type="";fx.ps=[];fx.bs=[];
   if(fx.cv){fx.cv.remove();fx.cv=null;fx.ctx=null}
 }
 function fxSize(){
@@ -805,70 +801,91 @@ function fxSize(){
   fx.cv.width=Math.round(fx.w*r);fx.cv.height=Math.round(fx.h*r);
   if(fx.ctx)fx.ctx.setTransform(r,0,0,r,0,0);
 }
+function flake(g,r){
+  var k;g.beginPath();
+  for(k=0;k<3;k++){g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(-r*.55,-r*.3);g.lineTo(-r*.8,0);g.lineTo(-r*.55,r*.3);g.moveTo(r*.55,-r*.3);g.lineTo(r*.8,0);g.lineTo(r*.55,r*.3);g.rotate(1.0472)}
+  g.stroke();
+}
 function fxLoop(){
   fx.raf=0;
   if(!fx.ctx||document.hidden)return;
   var g=fx.ctx,t=Date.now()/1000,dark=isDark(),up=fx.type==="val"||fx.type==="hw";
   g.clearRect(0,0,fx.w,fx.h);
+  g.lineCap="round";
   fx.ps.forEach(function(p){
-    p.y+=up?-p.v:p.v;p.x+=Math.sin(t*p.s+p.ph)*.35;
-    if(!up&&p.y>fx.h+8){p.y=-8;p.x=Math.random()*fx.w}
-    if(up&&p.y<-10){p.y=fx.h+10;p.x=Math.random()*fx.w}
+    p.y+=up?-p.v:p.v;p.x+=Math.sin(t*p.s+p.ph)*.5;
+    if(!up&&p.y>fx.h+12){p.y=-12;p.x=Math.random()*fx.w}
+    if(up&&p.y<-12){p.y=fx.h+12;p.x=Math.random()*fx.w}
     g.save();g.translate(p.x,p.y);
     if(fx.type==="ny"){
-      g.fillStyle=dark?"rgba(255,255,255,"+p.a+")":"rgba(120,152,184,"+p.a+")";
-      g.beginPath();g.arc(0,0,p.r,0,6.283);g.fill();
+      /* на светлом фоне белый снег не видно, поэтому там он голубой с тенью */
+      var col=dark?"rgba(255,255,255,"+p.a+")":"rgba(86,140,196,"+Math.min(1,p.a+.25)+")";
+      if(p.r>3){g.rotate(t*p.s*.5+p.ph);g.strokeStyle=col;g.lineWidth=1.3;flake(g,p.r*1.7)}
+      else{g.fillStyle=col;g.beginPath();g.arc(0,0,p.r,0,6.283);g.fill()}
     }else if(fx.type==="val"){
-      var k=p.r*1.6;g.fillStyle="rgba(255,92,138,"+p.a*.7+")";
+      var k=p.r*1.6;g.fillStyle="rgba(255,92,138,"+p.a*.8+")";
       g.beginPath();g.moveTo(0,k*.9);g.bezierCurveTo(-k*1.4,-k*.2,-k*.6,-k*1.1,0,-k*.3);g.bezierCurveTo(k*.6,-k*1.1,k*1.4,-k*.2,0,k*.9);g.fill();
     }else if(fx.type==="hw"){
       g.fillStyle="rgba(255,138,31,"+(p.a*(.5+.5*Math.sin(t*3+p.ph)))+")";
       g.beginPath();g.arc(0,0,p.r*.8,0,6.283);g.fill();
     }else{
-      g.rotate(t*p.s+p.ph);g.fillStyle="rgba(255,150,185,"+p.a*.8+")";
+      g.rotate(t*p.s+p.ph);g.fillStyle="rgba(255,130,175,"+p.a+")";
       g.beginPath();g.ellipse(0,0,p.r*1.8,p.r*.9,0,0,6.283);g.fill();
     }
     g.restore();
   });
+  /* салют после отметки ролика */
+  fx.bs=fx.bs.filter(function(b){return b.life>0});
+  fx.bs.forEach(function(b){
+    b.x+=b.vx;b.y+=b.vy;b.vy+=.16;b.life-=1;
+    g.save();g.translate(b.x,b.y);g.rotate(b.life*.12);
+    g.globalAlpha=Math.max(0,Math.min(1,b.life/24));
+    if(b.gold){g.fillStyle="#FFD60A";g.beginPath();g.arc(0,0,2.4,0,6.283);g.fill()}
+    else{g.strokeStyle=dark?"#FFFFFF":"#4F8FD0";g.lineWidth=1.4;flake(g,5)}
+    g.restore();
+  });
   fx.raf=requestAnimationFrame(fxLoop);
+}
+function fxBurst(){
+  if(!fx.ctx||!fx.type)return;
+  var x=tap.x||fx.w/2,y=tap.y||fx.h/2,i;
+  for(i=0;i<18;i++){var a=Math.random()*6.283,s=2+Math.random()*4;fx.bs.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2.5,life:46+Math.random()*20,gold:i%3===0})}
+  if(!fx.raf&&!document.hidden)fx.raf=requestAnimationFrame(fxLoop);
 }
 function fxStart(type){
   if(fx.type===type){if(type&&!fx.raf&&fx.ctx&&!document.hidden)fx.raf=requestAnimationFrame(fxLoop);return}
   fxStop();
-  if(!type)return;
-  var reduce=false;try{reduce=window.matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
-  if(reduce||!window.requestAnimationFrame)return;
+  if(!type||!window.requestAnimationFrame)return;
   var cv=document.createElement("canvas"),ctx=null;
   try{ctx=cv.getContext("2d")}catch(e){}
   if(!ctx)return;
   cv.id="fx";cv.setAttribute("aria-hidden","true");document.body.appendChild(cv);
   fx.cv=cv;fx.ctx=ctx;fx.type=type;fxSize();
-  var n=type==="ny"?40:18,i;
-  for(i=0;i<n;i++)fx.ps.push({x:Math.random()*fx.w,y:Math.random()*fx.h,r:1+Math.random()*2.4,v:.25+Math.random()*.7,s:.4+Math.random()*.9,ph:Math.random()*6.28,a:.35+Math.random()*.5});
+  var n=type==="ny"?Math.round(Math.min(90,Math.max(55,fx.w*fx.h/9000))):22,i;
+  for(i=0;i<n;i++)fx.ps.push({x:Math.random()*fx.w,y:Math.random()*fx.h,r:1.4+Math.random()*3,v:.35+Math.random()*.95,s:.4+Math.random()*.9,ph:Math.random()*6.28,a:.55+Math.random()*.45});
   fx.raf=requestAnimationFrame(fxLoop);
 }
+var tap={x:0,y:0};
+document.addEventListener("pointerdown",function(e){tap.x=e.clientX;tap.y=e.clientY},true);
+document.addEventListener("touchmove",function(e){if(e.touches[0]){tap.x=e.touches[0].clientX;tap.y=e.touches[0].clientY}},{passive:true,capture:true});
 window.addEventListener("resize",fxSize);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&fx.type&&!fx.raf&&fx.ctx)fx.raf=requestAnimationFrame(fxLoop)});
 function applyTheme(){
-  var tgw=window.Telegram&&window.Telegram.WebApp,base=settings.theme.base,root=document.documentElement,mode="";
-  if(base==="light"||base==="dark")mode=base;
-  else if(tgw&&tgw.colorScheme)mode=tgw.colorScheme==="dark"?"dark":"light";
-  if(mode)root.setAttribute("data-theme",mode);else root.removeAttribute("data-theme");
+  var tgw=window.Telegram&&window.Telegram.WebApp,root=document.documentElement;
+  if(tgw&&tgw.colorScheme)root.setAttribute("data-theme",tgw.colorScheme==="dark"?"dark":"light");
   var f=festNow();
   if(f)root.setAttribute("data-fest",f);else root.removeAttribute("data-fest");
   fxStart(f);
   try{var dk=isDark();if(tgw&&tgw.setHeaderColor)tgw.setHeaderColor(dk?"#0B0B0A":"#EDECE6");if(tgw&&tgw.setBackgroundColor)tgw.setBackgroundColor(dk?"#0B0B0A":"#EDECE6")}catch(e){}
-  var a=festByDate(),hint=$("th-hint");
-  if(hint)hint.textContent=settings.theme.fest==="auto"?(a?"Сейчас по календарю: "+FEST_NAME[a]+". Когда праздник пройдёт, вернётся обычная тема.":"Сейчас праздников нет, стоит обычная тема. К Новому году, 14 февраля, весной и на Хэллоуин она сменится сама."):"";
-  if($("th-fest")&&document.activeElement!==$("th-fest"))$("th-fest").value=settings.theme.fest;
-  if($("th-base")&&document.activeElement!==$("th-base"))$("th-base").value=settings.theme.base;
-}
-function saveTheme(){
-  var fest=$("th-fest").value,base=$("th-base").value;
-  settings.theme={fest:FESTS.indexOf(fest)>=0?fest:"auto",base:base==="light"||base==="dark"?base:"auto"};
-  try{localStorage.setItem("s24theme",JSON.stringify(settings.theme))}catch(e){}
-  applyTheme();
-  if(ready()&&setReady){var th=settings.theme;saveSettings(function(n){n.theme={fest:th.fest,base:th.base}})}
+  /* подпись к празднику на главной панели */
+  var note=$("fest-note"),d=new Date(),txt="";
+  if(f==="ny"){
+    if(d.getMonth()===11){var left=31-d.getDate()+1;txt=left===1?"Новый год уже завтра":"До Нового года "+left+" дн."}
+    else txt="С Новым годом";
+  }else if(f==="val")txt="14 февраля";
+  else if(f==="hw")txt="Хэллоуин";
+  else if(f==="spring")txt="Весна пришла";
+  if(note){note.textContent=txt;note.hidden=!txt}
 }
 function renderRemind(){
   var r=settings.remind,k=(r.on?"1":"0")+(r.week?"1":"0")+r.time;
@@ -1496,8 +1513,6 @@ function startEdit(c){
   $("ch-form-title").textContent="Правка канала";$("c-save").textContent="Сохранить";
   refreshPrev();openSheet("s-ch","c-name");
 }
-$("th-fest").addEventListener("change",saveTheme);
-$("th-base").addEventListener("change",saveTheme);
 $("r-on").addEventListener("change",saveRemind);
 $("r-time").addEventListener("change",saveRemind);
 $("r-week").addEventListener("change",saveRemind);
@@ -1594,8 +1609,6 @@ function start(d){
     if(d.goals&&typeof d.goals==="object")for(k in d.goals)if(/^\d{4}-\d{2}$/.test(k)&&+d.goals[k]>0)n.goals[k]=+d.goals[k];
     if(Array.isArray(d.offers))d.offers.forEach(function(o){o=fixName(o).slice(0,30);if(o&&n.offers.indexOf(o)<0&&n.offers.length<30)n.offers.push(o)});
     settings=n;
-    if(s.exists){try{localStorage.setItem("s24theme",JSON.stringify(n.theme))}catch(e){}}
-    applyTheme();
     if(!s.metadata||!s.metadata.fromCache)setReady=true;
     render();
   },function(){});
@@ -1714,9 +1727,9 @@ function toDataUrl(blob){
   });
 }
 function gate(msg){if(msg)$("gate-t").textContent=msg;$("gate").hidden=false;clearTimeout(loadTimer);setStatus("Нет входа","bad")}
-try{var th0=JSON.parse(localStorage.getItem("s24theme")||"null");if(th0&&FESTS.indexOf(th0.fest)>=0)settings.theme={fest:th0.fest,base:["light","dark"].indexOf(th0.base)>=0?th0.base:"auto"}}catch(e){}
 if(tg){try{tg.ready();tg.expand();if(tg.onEvent)tg.onEvent("themeChanged",applyTheme)}catch(e){}}
 applyTheme();
+setInterval(applyTheme,3600000);
 if(!INIT){start(null);gate()}
 else{
   assets={
