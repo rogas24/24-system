@@ -110,6 +110,7 @@ section.enter>div>*:nth-child(2){animation-delay:.06s}section.enter>div>*:nth-ch
 .row.done .name{color:var(--mut)}
 .chips{display:flex;flex-wrap:wrap;gap:5px}
 .chip{font:500 10.500px/1 var(--mono);letter-spacing:.03em;text-transform:uppercase;padding:4px 7px;border-radius:6px;border:1px solid var(--line);color:var(--mut)}
+.chip{white-space:nowrap}
 .chip.offer{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .row .sub{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 .prog{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
@@ -124,6 +125,16 @@ img.ava{display:block;background:var(--line)}
 .ava.sm{width:24px;height:24px;font-size:10px}.ava.lg{width:60px;height:60px;font-size:22px}
 .empty{padding:22px 16px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);text-align:center}
 .empty a{color:var(--ink);font-weight:700}
+.sw{display:flex;align-items:center;gap:10px;cursor:pointer;position:relative}
+.sw input{position:absolute;opacity:0;width:52px;height:30px;margin:0;cursor:pointer}
+.sw span[aria-hidden]{width:52px;height:30px;border-radius:15px;background:var(--line);position:relative;transition:background-color .18s ease;flex-shrink:0}
+.sw span[aria-hidden]::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--card);transition:transform .18s ease}
+.sw input:checked+span{background:var(--acc)}
+.sw input:checked+span::after{transform:translateX(22px);background:var(--acc-ink)}
+.sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.sw-t{font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.remind{display:flex;flex-direction:column;gap:10px}
+.remind input[type=time]{width:100%;max-width:200px;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .link{background:none;border:0;padding:0;color:var(--mut);font-size:14px;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
 </style>
 <section id="tab-today" data-view="today">
@@ -150,6 +161,16 @@ img.ava{display:block;background:var(--line)}
       <div class="head"><h2>Выложить сегодня</h2><span class="lab num" id="today-count"></span></div>
       <div class="rows" id="today-list"></div>
       <button type="button" class="link" data-open="s-post" id="open-post">Отметить ролик с названием или за другой день</button>
+    </div>
+
+    <div class="card">
+      <div class="head"><h2>Напоминание от бота</h2>
+        <label class="sw"><input type="checkbox" id="r-on"><span aria-hidden="true"></span><span class="sw-t" id="r-state">Выключено</span></label>
+      </div>
+      <div class="remind">
+        <label class="f"><span class="lab">Во сколько писать</span><input type="time" id="r-time" value="21:00" step="600"></label>
+        <span class="hint" id="r-hint">Бот напишет в это время по твоим часам, если к нему отмечены не все ролики по плану. Недельный план он проверяет в воскресенье, месячный в последний день месяца.</span>
+      </div>
     </div>
   </div>
 </section>
@@ -392,7 +413,13 @@ table.grid{border-collapse:separate;border-spacing:3px;font:500 12px/1.2 var(--m
       <label class="f"><span class="lab">Площадка</span><select id="c-plat">
         <option value="yts">YouTube Shorts</option><option value="yt">YouTube лонги</option><option value="tt">TikTok</option><option value="ig">Instagram Reels</option>
       </select></label>
-      <label class="f"><span class="lab">Роликов в день</span><input type="number" id="c-plan" min="0" max="50" step="1" value="1" inputmode="numeric"></label>
+      <label class="f"><span class="lab">Язык канала</span><select id="c-lang">
+        <option value="">Не указан</option><option value="ru">Русский</option><option value="en">English</option><option value="es">Español</option><option value="it">Italiano</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="tr">Türkçe</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="id">Indonesia</option><option value="kk">Қазақша</option>
+      </select></label>
+      <label class="f"><span class="lab">План роликов</span><input type="number" id="c-plan" min="0" max="300" step="1" value="1" inputmode="numeric"></label>
+      <label class="f"><span class="lab">За какой срок</span><select id="c-per">
+        <option value="day">В день</option><option value="week">В неделю</option><option value="month">В месяц</option>
+      </select></label>
       <label class="f w2"><span class="lab">Тематика</span><input type="text" id="c-niche" maxlength="80" placeholder="CS, игры, общая"></label>
       <div class="f w2" style="display:flex;flex-direction:column;gap:6px">
         <span class="lab" id="o-lab">На чём зарабатывает, можно несколько</span>
@@ -476,7 +503,7 @@ function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 /* ---------- состояние ---------- */
 var avatars=new Map(),AVA_PX=96,journalAll=false,assets=null,calMonth=null,selDay="",avaFile=null,avaUrl="",saving=false;
 var db=null,channels=new Map(),days=new Map();
-var settings={goal:10000,goals:{},offers:[]},setReady=false,goalKey="",srcSig="",lastAdd=null,heroShown=-1,heroRaf=0,heroBusy=false;
+var settings={goal:10000,goals:{},offers:[],remind:{on:false,time:"21:00",tz:""}},remKey="",setReady=false,goalKey="",srcSig="",lastAdd=null,heroShown=-1,heroRaf=0,heroBusy=false;
 function goalFor(mk){var g=+settings.goals[mk];return g>0?g:(settings.goal>0?settings.goal:10000)}
 function allOffers(extra){
   var out=BASE_OFFERS.slice();
@@ -486,7 +513,7 @@ function allOffers(extra){
 function saveSettings(change,okMsg){
   if(!guard())return;
   if(!setReady){toast("Настройки ещё загружаются, подожди пару секунд.",true);return}
-  var next={goal:settings.goal,goals:Object.assign({},settings.goals),offers:settings.offers.slice()};
+  var next={goal:settings.goal,goals:Object.assign({},settings.goals),offers:settings.offers.slice(),remind:Object.assign({},settings.remind)};
   change(next);
   enqueue("settings/main",function(){return db.doc("settings/main").set(next)}).then(function(){settings=next;if(okMsg)toast(okMsg);render()},fail);
 }
@@ -530,7 +557,7 @@ function offersOf(c){
   return a.slice(0,8);
 }
 function chList(){
-  var a=[];channels.forEach(function(c,id){a.push({id:id,name:String(c.name||"Без названия"),platform:String(c.platform||"yts"),niche:String(c.niche||""),offers:offersOf(c),plan:Math.max(0,+c.plan||0),note:String(c.note||""),url:String(c.url||""),created:+c.created||0,ava:String(c.ava||"")})});
+  var a=[];channels.forEach(function(c,id){a.push({id:id,name:String(c.name||"Без названия"),platform:String(c.platform||"yts"),niche:String(c.niche||""),offers:offersOf(c),plan:Math.max(0,+c.plan||0),per:(c.per==="week"||c.per==="month")?c.per:"day",lang:String(c.lang||"").slice(0,5),note:String(c.note||""),url:String(c.url||""),created:+c.created||0,ava:String(c.ava||"")})});
   a.sort(function(x,y){return x.created-y.created||x.name.localeCompare(y.name)});
   return a;
 }
@@ -649,6 +676,19 @@ document.querySelectorAll("[data-open]").forEach(function(b){
 
 /* ---------- отрисовка ---------- */
 var selSig="";
+function renderRemind(){
+  var r=settings.remind,k=(r.on?"1":"0")+r.time;
+  if(k===remKey)return;remKey=k;
+  $("r-on").checked=r.on;$("r-state").textContent=r.on?"Включено":"Выключено";
+  if(document.activeElement!==$("r-time"))$("r-time").value=r.time;
+}
+function saveRemind(){
+  var on=$("r-on").checked,time=$("r-time").value,tz="";
+  if(!/^\d{2}:\d{2}$/.test(time))time="21:00";
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
+  if(!ready()||!setReady){remKey="";renderRemind();guard();return}
+  saveSettings(function(n){n.remind={on:on,time:time,tz:tz,off:-new Date().getTimezoneOffset()}},on?"Напомню в "+time:"Напоминание выключено");
+}
 function renderSources(){
   var list=allOffers().concat(["Другое"]),sig=list.join("\u0001");
   if(sig===srcSig)return;srcSig=sig;
@@ -708,22 +748,35 @@ function animateTotal(to){
     if(k<1)heroRaf=requestAnimationFrame(step);else heroBusy=false;
   })();
 }
+var PER_TXT={day:"в день",week:"в неделю",month:"в месяц"},PER_SHORT={day:"",week:"нед.",month:"мес."};
+/* границы периода плана, в который попадает дата: день, неделя пн-вс или месяц */
+function periodRange(per,date){
+  if(per==="week"){var d=parse(date),k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);var a=iso(d);d.setDate(d.getDate()+6);return [a,iso(d)]}
+  if(per==="month"){var m=parse(date);return [date.slice(0,8)+"01",iso(new Date(m.getFullYear(),m.getMonth()+1,0))]}
+  return [date,date];
+}
+function periodCount(posts,c,date){
+  var r=periodRange(c.per,date),n=0;
+  posts.forEach(function(p){if(p.ch===c.id&&p.date>=r[0]&&p.date<=r[1])n++});
+  return n;
+}
 function chips(c){
   return h("div",{class:"chips"},
     h("span",{class:"chip",text:PLAT[c.platform]||"Канал"}),
+    c.lang?h("span",{class:"chip",text:c.lang}):null,
     c.niche?h("span",{class:"chip",text:c.niche}):null,
     c.offers.map(function(o){return h("span",{class:"chip offer",text:o})}));
 }
-function progress(n,plan,pop){
-  var kids=[h("span",{class:"cnt num",text:plan>0?n+"/"+plan:String(n)})];
+function progress(n,plan,pop,per){
+  var kids=[h("span",{class:"cnt num",text:(plan>0?n+"/"+plan:String(n))+(per&&PER_SHORT[per]?" "+PER_SHORT[per]:"")})];
   if(plan>0&&plan<=6){
     var d=[],i;for(i=0;i<plan;i++)d.push(h("i",{class:(i<n?"on":"")+(pop&&i===n-1?" pop":"")}));
     kids.push(h("span",{class:"dots","aria-hidden":"true"},d));
   }
   return h("div",{class:"prog"},kids);
 }
-function dayRow(c,a,date){
-  var n=a.length,done=c.plan>0?n>=c.plan:n>0;
+function dayRow(c,a,date,pn){
+  var n=c.per==="day"?a.length:pn,done=c.plan>0?n>=c.plan:a.length>0;
   var titles=a.map(function(p){return p.title}).filter(Boolean).join(" · ");
   return h("div",{class:"row"+(done?" done":"")},
     ava(c),
@@ -731,28 +784,32 @@ function dayRow(c,a,date){
       h("div",{class:"name",text:c.name}),
       date===todayIso()?chips(c):null,
       (titles||(date===todayIso()&&c.note))?h("div",{class:"sub",text:titles||c.note}):null),
-    progress(n,c.plan,!!lastAdd&&lastAdd.ch===c.id&&lastAdd.date===date&&Date.now()-lastAdd.at<900),
+    progress(n,c.plan,!!lastAdd&&lastAdd.ch===c.id&&lastAdd.date===date&&Date.now()-lastAdd.at<900,c.per),
     h("button",{type:"button",class:"plus","aria-label":"Отметить ролик на канале "+c.name+", "+dayLabel(date),onclick:function(){addPost(c.id,date,"")}},"+1"));
 }
 
 function renderToday(list,posts){
   var t=todayIso(),by={},leftN=0;
   posts.forEach(function(p){if(p.date===t)(by[p.ch]=by[p.ch]||[]).push(p)});
-  var rows=list.map(function(c){var a=by[c.id]||[];leftN+=Math.max(0,c.plan-a.length);return {c:c,a:a,done:c.plan>0?a.length>=c.plan:a.length>0}});
+  var rows=list.map(function(c){
+    var a=by[c.id]||[],pn=periodCount(posts,c,t),n=c.per==="day"?a.length:pn,done=c.plan>0?n>=c.plan:a.length>0;
+    if(!done&&c.plan>0)leftN++;
+    return {c:c,a:a,pn:pn,done:done};
+  });
   rows.sort(function(x,y){return x.done-y.done});
-  $("today-count").textContent=!list.length?"":(leftN>0?"осталось "+leftN:"всё выложено");
+  $("today-count").textContent=!list.length?"":(leftN>0?"не закрыто каналов: "+leftN:"всё выложено");
   $("open-post").hidden=!list.length;
   if(!list.length){
     fill($("today-list"),[h("div",{class:"empty"},"Каналов пока нет. ",h("a",{href:"#channels",text:"Добавь первый канал"}),", и здесь появится список на каждый день.")]);
     return;
   }
-  fill($("today-list"),rows.map(function(r){return dayRow(r.c,r.a,t)}));
+  fill($("today-list"),rows.map(function(r){return dayRow(r.c,r.a,t,r.pn)}));
 }
 
 function renderChannels(list,posts,inc){
   var mk=todayIso().slice(0,7);
   $("ch-count").textContent=list.length?"всего "+list.length:"";
-  if(!list.length){fill($("ch-list"),[h("div",{class:"empty",style:"grid-column:1/-1",text:"Нажми «+ Канал»: название, площадка, тематика, на чём зарабатывает и сколько роликов в день."})]);return}
+  if(!list.length){fill($("ch-list"),[h("div",{class:"empty",style:"grid-column:1/-1",text:"Нажми «+ Канал»: название, площадка, тематика, язык, на чём зарабатывает и план роликов на день, неделю или месяц."})]);return}
   fill($("ch-list"),list.map(function(c){
     var pm=0,pa=0,last="",im=0,ia=0;
     posts.forEach(function(p){if(p.ch!==c.id)return;pa++;if(p.date.slice(0,7)===mk)pm++;if(p.date>last)last=p.date});
@@ -770,7 +827,7 @@ function renderChannels(list,posts,inc){
         h("div",{},h("span",{class:"lab",text:"Ролики, всего"}),h("b",{text:String(pa)})),
         h("div",{},h("span",{class:"lab",text:"Доход, всего"}),h("b",{text:money(ia)}))),
       h("div",{class:"ch-foot"},
-        h("div",{class:"sub"+(ago>=2&&c.plan>0?" late":""),text:lastTxt+(c.plan>0?" · план "+c.plan+" в день":"")+(c.note?" · "+c.note:"")}),
+        h("div",{class:"sub"+(c.plan>0&&ago>=(c.per==="day"?2:c.per==="week"?8:32)?" late":""),text:lastTxt+(c.plan>0?" · план "+c.plan+" "+PER_TXT[c.per]:"")+(c.note?" · "+c.note:"")}),
         h("div",{class:"ch-act"},link,
           h("button",{type:"button",class:"mini",onclick:function(){startEdit(c)}},"Изменить"),
           delBtn("ch:"+c.id,function(){
@@ -791,7 +848,7 @@ function renderCalendar(list,posts,inc){
   var dim=new Date(y,m+1,0).getDate(),lead=(new Date(y,m,1).getDay()+6)%7,i;
   $("k-label").textContent=MONTHS[m]+" "+y;
   var pc={},ic={},plan=0;
-  list.forEach(function(c){plan+=c.plan});
+  list.forEach(function(c){if(c.per==="day")plan+=c.plan});
   posts.forEach(function(p){if(p.date.slice(0,7)===mk)pc[p.date]=(pc[p.date]||0)+1});
   inc.forEach(function(x){if(x.date.slice(0,7)===mk)ic[x.date]=(ic[x.date]||0)+x.amt});
   var cells=[];
@@ -817,7 +874,7 @@ function renderCalendar(list,posts,inc){
   $("day-title").textContent=dayLabel(selDay);
   $("day-sum").textContent=dp.length+" рол. · "+money(sum);
   var by={};dp.forEach(function(p){(by[p.ch]=by[p.ch]||[]).push(p)});
-  var rows=list.map(function(c){var a=by[c.id]||[];delete by[c.id];return dayRow(c,a,selDay)});
+  var rows=list.map(function(c){var a=by[c.id]||[];delete by[c.id];return dayRow(c,a,selDay,periodCount(posts,c,selDay))});
   Object.keys(by).forEach(function(id){
     rows.push(h("div",{class:"row"},ava(chObj(id)),h("div",{class:"info"},h("div",{class:"name",text:chName(id)})),progress(by[id].length,0)));
   });
@@ -842,8 +899,8 @@ function renderGrid(list,posts){
     var born=c.created?iso(new Date(c.created)):"";
     return h("tr",{},h("th",{class:"cn",scope:"row",title:c.name},h("div",{class:"cn-in"},ava(c,"sm"),h("span",{text:c.name}))),dates.map(function(s){
       var n=cnt[c.id+"|"+s]||0,cls="";
-      if(n>0)cls=(c.plan>0&&n<c.plan)?"part":"full";
-      else if(c.plan>0&&s>=born&&s!==dates[0])cls="miss";
+      if(n>0)cls=(c.per==="day"&&c.plan>0&&n<c.plan)?"part":"full";
+      else if(c.per==="day"&&c.plan>0&&s>=born&&s!==dates[0])cls="miss";
       return h("td",{class:cls,text:n?String(n):"·"});
     }));
   });
@@ -946,7 +1003,7 @@ function render(){
   raf=(window.requestAnimationFrame||setTimeout)(function(){
     raf=0;
     var list=chList(),posts=flat("posts"),inc=flat("income");
-    renderSources();renderSelects(list);renderHero(inc);renderToday(list,posts);renderChannels(list,posts,inc);
+    renderRemind();renderSources();renderSelects(list);renderHero(inc);renderToday(list,posts);renderChannels(list,posts,inc);
     renderCalendar(list,posts,inc);renderGrid(list,posts);renderJournal(posts);renderIncome(inc);
   });
 }
@@ -1067,12 +1124,14 @@ function resetChForm(){
 }
 function startEdit(c){
   resetChForm();editId=c.id;
-  $("c-name").value=c.name;$("c-plat").value=c.platform;$("c-plan").value=c.plan;
+  $("c-name").value=c.name;$("c-plat").value=c.platform;$("c-plan").value=c.plan;$("c-per").value=c.per;$("c-lang").value=c.lang;
   $("c-niche").value=c.niche;$("c-note").value=c.note;$("c-url").value=c.url;
   renderOfferOpts(c.offers.slice());
   $("ch-form-title").textContent="Правка канала";$("c-save").textContent="Сохранить";
   refreshPrev();openSheet("s-ch","c-name");
 }
+$("r-on").addEventListener("change",saveRemind);
+$("r-time").addEventListener("change",saveRemind);
 $("o-add").addEventListener("click",addOwnOffer);
 $("o-new").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();addOwnOffer()}});
 $("open-ch").addEventListener("click",function(){resetChForm();openSheet("s-ch","c-name")});
@@ -1082,11 +1141,11 @@ $("f-ch").addEventListener("submit",function(e){
   var name=$("c-name").value.trim();
   if(!name){toast("Введи название канала.",true);return}
   var url=normUrl($("c-url").value);
-  var plan=Math.round(+$("c-plan").value);if(!(plan>=0))plan=0;if(plan>50)plan=50;
+  var plan=Math.round(+$("c-plan").value);if(!(plan>=0))plan=0;if(plan>300)plan=300;
   var id=editId||rid(),old=channels.get(id),path="channels/"+id,wasEdit=!!editId;
   var offers=checkedOffers();
   var oldAva=(old&&String(old.ava||""))||"",avaFailed=false;
-  var data={name:name,platform:$("c-plat").value,niche:$("c-niche").value.trim(),offers:offers,plan:plan,note:$("c-note").value.trim(),url:url,created:(old&&+old.created)||Date.now(),ava:oldAva};
+  var data={name:name,platform:$("c-plat").value,niche:$("c-niche").value.trim(),offers:offers,plan:plan,per:$("c-per").value,lang:$("c-lang").value,note:$("c-note").value.trim(),url:url,created:(old&&+old.created)||Date.now(),ava:oldAva};
   saving=true;$("c-save").disabled=true;
   var up=Promise.resolve(""),pick=Promise.resolve(avaFile);
   /* аватарки нет, а ссылка на канал есть: пробуем взять сами, молча */
@@ -1150,7 +1209,12 @@ function start(d){
     synced();render();
   },subErr);
   db.doc("settings/main").onSnapshot(function(s){
-    var d=(s.exists&&s.data())||{},n={goal:10000,goals:{},offers:[]},k;
+    var d=(s.exists&&s.data())||{},n={goal:10000,goals:{},offers:[],remind:{on:false,time:"21:00",tz:""}},k;
+    if(d.remind&&typeof d.remind==="object"){
+      n.remind.on=d.remind.on===true;
+      if(/^\d{2}:\d{2}$/.test(String(d.remind.time||"")))n.remind.time=String(d.remind.time);
+      n.remind.tz=String(d.remind.tz||"").slice(0,64);
+    }
     if(+d.goal>0)n.goal=+d.goal;
     if(d.goals&&typeof d.goals==="object")for(k in d.goals)if(/^\d{4}-\d{2}$/.test(k)&&+d.goals[k]>0)n.goals[k]=+d.goals[k];
     if(Array.isArray(d.offers))d.offers.forEach(function(o){o=fixName(o).slice(0,30);if(o&&n.offers.indexOf(o)<0&&n.offers.length<30)n.offers.push(o)});
